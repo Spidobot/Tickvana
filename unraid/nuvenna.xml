@@ -15,11 +15,9 @@
   <WebUI>http://[IP]:[PORT:3000]/nuvenna/</WebUI>
   <Icon>https://raw.githubusercontent.com/Spidobot/Nuvenna/main/apps/nuvenna/web/public/icon-512.png</Icon>
   <Config Name="Web port" Target="3000" Default="8082" Mode="tcp" Description="Open http://SERVER-IP:8082/nuvenna/" Type="Port" Display="always" Required="true" Mask="false">8082</Config>
-  <Config Name="Database password" Target="DB_PASSWORD" Default="" Mode="" Description="Password of the database user tickvana. Tickvana and Nuvenna use the same database." Type="Variable" Display="always" Required="true" Mask="true"></Config>
+  <Config Name="Database password" Target="DB_PASSWORD" Default="" Mode="" Description="The same password as in Tickvana: both apps share one database." Type="Variable" Display="always" Required="true" Mask="true"></Config>
   <Config Name="Data" Target="/data" Default="/mnt/user/appdata/nuvenna" Mode="rw" Description="Attachments." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/nuvenna</Config>
   <Config Name="Database host" Target="DB_HOST" Default="host.docker.internal" Mode="" Description="host.docker.internal is this Unraid server." Type="Variable" Display="advanced" Required="true" Mask="false">host.docker.internal</Config>
   <Config Name="Database port" Target="DB_PORT" Default="5432" Mode="" Description="" Type="Variable" Display="advanced" Required="true" Mask="false">5432</Config>
   <Config Name="Database type" Target="DB_TYPE" Default="postgres" Mode="" Description="postgres or mariadb" Type="Variable" Display="advanced" Required="true" Mask="false">postgres</Config>
-  <Config Name="Database user" Target="DB_USER" Default="tickvana" Mode="" Description="" Type="Variable" Display="advanced" Required="true" Mask="false">tickvana</Config>
-  <Config Name="Database name" Target="DB_NAME" Default="tickvana" Mode="" Description="" Type="Variable" Display="advanced" Required="true" Mask="false">tickvana</Config>
 </Container>

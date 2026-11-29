@@ -27,7 +27,8 @@ Either add the repository under *Docker → Template repositories*
 asks for the administrator account.
 
 *Show more settings* holds only the database connection —
-`host.docker.internal`, 5432, `postgres`, user and database `tickvana`.
+`host.docker.internal`, 5432, `postgres`. Nuvenna takes the same password
+as Tickvana; both use the one database `tickvana`.
 For MariaDB: type `mariadb`, port 3306. Another server: its IP as host.
 
 Everything else is set in the app under *Administration → System*: the
