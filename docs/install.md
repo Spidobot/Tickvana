@@ -85,13 +85,15 @@ administrators may write SQL, and the administration page says so.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `DB_URL` | — | `postgres://…` or `mysql://…` |
-| `DB_QUERY_URL` | — | Read-only role for the query engine |
-| `BASE_URL` | — | Public address |
-| `SECRET_KEY` | — | ≥ 32 characters, see above |
+| `DB_URL` | from the `DB_*` fields | `postgres://…` or `mysql://…` |
+| `DB_TYPE`, `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | `postgres`, `localhost`, 5432 / 3306, `tvn`, —, `tvn` | Instead of `DB_URL`; used when `DB_URL` is empty and `DB_PASSWORD` is set |
+| `DB_QUERY_URL` | from `DB_QUERY_USER` (`tvn_query`) and `DB_QUERY_PASSWORD` | Read-only role for the query engine |
+| `BASE_URL` | `http://localhost:PORT` | Public address; needed for links in mails and single sign-on |
+| `SECRET_KEY` | generated, kept in `STORAGE_PATH/secret-key` | ≥ 32 characters, see above |
 | `TRUST_PROXY` | `false` | `true` behind a proxy (set in compose) |
 | `ROLE` | `all` | `web` (requests only), `worker` (jobs only) or both |
 | `STORAGE_PATH` | `/data` | Attachments |
+| `PUID`, `PGID`, `UMASK` | `99`, `100`, `0002` | Owner of `/data`; the app runs as this user |
 | `MAX_UPLOAD_MB` | `50` | Largest attachment |
 | `QUERY_TIMEOUT_MS` | `15000` | A query statement is stopped after this |
 | `QUERY_RATE_PER_MINUTE` | `60` | Statements per person and minute |

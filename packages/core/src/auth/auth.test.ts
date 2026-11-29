@@ -38,6 +38,8 @@ describeEachDb<CoreDb>("authentication", (t) => {
           async (req) => ({ by: requireUser(req).email }),
         );
       },
+      // Behind a proxy that terminates HTTPS, as in production.
+      trustProxy: true,
     });
 
   const addUser = async (email: string, active = true) => {
@@ -75,10 +77,12 @@ describeEachDb<CoreDb>("authentication", (t) => {
     });
 
   const login = async (email: string, password = PASSWORD, app = track) => {
-    const res = await post(app, "/tickvana/api/core/auth/login", {
-      email,
-      password,
-    });
+    const res = await post(
+      app,
+      "/tickvana/api/core/auth/login",
+      { email, password },
+      { "x-forwarded-proto": "https", "x-forwarded-host": "work.example.org" },
+    );
     const set = res.headers["set-cookie"];
     const header = Array.isArray(set) ? set[0] : set;
     return { res, header, cookie: header?.split(";")[0] ?? "" };
@@ -106,6 +110,18 @@ describeEachDb<CoreDb>("authentication", (t) => {
     expect(header).toMatch(/SameSite=Lax/);
     expect(header).toMatch(/Path=\//);
     expect(header).toMatch(/Secure/);
+    // Over plain HTTP (a home server without a proxy) the cookie must not be
+    // Secure, or the browser would never send it back.
+    const plain = await track.inject({
+      method: "POST",
+      url: "/tickvana/api/core/auth/login",
+      payload: { email: "ada@example.org", password: PASSWORD },
+      headers: {
+        origin: "http://192.168.1.10:8081",
+        host: "192.168.1.10:8081",
+      },
+    });
+    expect(String(plain.headers["set-cookie"])).not.toMatch(/Secure/);
 
     const value = cookie.split("=")[1]!;
     const sessions = await t.db
@@ -210,6 +226,31 @@ describeEachDb<CoreDb>("authentication", (t) => {
     }
     const ok = await post(track, "/tickvana/api/thing", {}, { cookie });
     expect(ok.json()).toEqual({ by: "ada@example.org" });
+
+    // Opened under another address of the same server (IP, port, proxy host):
+    // the origin matches the host the request came to.
+    const direct = await track.inject({
+      method: "POST",
+      url: "/tickvana/api/thing",
+      payload: {},
+      headers: {
+        cookie,
+        host: "192.168.1.10:8081",
+        origin: "http://192.168.1.10:8081",
+      },
+    });
+    expect(direct.statusCode).toBe(200);
+    const spoof = await track.inject({
+      method: "POST",
+      url: "/tickvana/api/thing",
+      payload: {},
+      headers: {
+        cookie,
+        host: "192.168.1.10:8081",
+        origin: "http://evil.example",
+      },
+    });
+    expect(spoof.statusCode).toBe(403);
   });
 
   it("authenticates API tokens as bearer, without origin, until revoked or expired", async () => {

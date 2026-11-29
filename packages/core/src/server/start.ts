@@ -1,4 +1,13 @@
-import { createHmac } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
+import {
+  existsSync,
+  linkSync,
+  mkdirSync,
+  readFileSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join } from "node:path";
 import type {
   FastifyInstance,
   FastifyPluginAsync,
@@ -90,11 +99,60 @@ export type Config = z.infer<typeof configSchema>;
 export type StartConfig = Pick<Config, "DB_URL" | "BASE_URL" | "SECRET_KEY"> &
   Partial<Config>;
 
+/**
+ * Fills what a simple installation (Unraid, one docker run) leaves out:
+ * - DB_URL from DB_TYPE, DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME,
+ *   DB_QUERY_URL from DB_QUERY_USER and DB_QUERY_PASSWORD;
+ * - BASE_URL as http://localhost:PORT (the sign-in works from any address;
+ *   mails and single sign-on need the real one);
+ * - SECRET_KEY generated once and kept in STORAGE_PATH/secret-key.
+ */
+function withDefaults(
+  env: Record<string, string | undefined>,
+): Record<string, string | undefined> {
+  const out = { ...env };
+  const db = (user: string | undefined, password: string | undefined) => {
+    const type =
+      env.DB_TYPE === "mysql" || env.DB_TYPE === "mariadb"
+        ? "mysql"
+        : "postgres";
+    const port = env.DB_PORT ?? (type === "mysql" ? "3306" : "5432");
+    return `${type}://${encodeURIComponent(user ?? "")}:${encodeURIComponent(password ?? "")}@${env.DB_HOST ?? "localhost"}:${port}/${encodeURIComponent(env.DB_NAME ?? "tvn")}`;
+  };
+  if (!out.DB_URL && env.DB_PASSWORD)
+    out.DB_URL = db(env.DB_USER ?? "tvn", env.DB_PASSWORD);
+  if (!out.DB_QUERY_URL && env.DB_QUERY_PASSWORD)
+    out.DB_QUERY_URL = db(
+      env.DB_QUERY_USER ?? "tvn_query",
+      env.DB_QUERY_PASSWORD,
+    );
+  out.BASE_URL ||= `http://localhost:${env.PORT ?? "3000"}`;
+  if (!out.SECRET_KEY) {
+    const file = join(env.STORAGE_PATH ?? "/data", "secret-key");
+    if (!existsSync(file)) {
+      mkdirSync(dirname(file), { recursive: true });
+      // Both apps share the folder; whoever starts first writes it, the other
+      // reads it. Written aside and linked in, so nobody reads it half written.
+      const tmp = `${file}.${process.pid}.${randomBytes(4).toString("hex")}`;
+      writeFileSync(tmp, randomBytes(48).toString("base64"), { mode: 0o600 });
+      try {
+        linkSync(tmp, file);
+      } catch {
+        // linked meanwhile by the other app
+      } finally {
+        unlinkSync(tmp);
+      }
+    }
+    out.SECRET_KEY = readFileSync(file, "utf8").trim();
+  }
+  return out;
+}
+
 /** Reads and validates the start-up variables. Fails with all problems at once. */
 export function loadConfig(
   env: Record<string, string | undefined> = process.env,
 ): Config {
-  const parsed = configSchema.safeParse(env);
+  const parsed = configSchema.safeParse(withDefaults(env));
   if (!parsed.success) {
     throw new Error(`Invalid configuration:\n${z.prettifyError(parsed.error)}`);
   }

@@ -1,21 +1,33 @@
 <?xml version="1.0"?>
-<!-- Tickvana and Nuvenna on Unraid: Nuvenna. Runs behind tvn-proxy on the network "tvn". See docs/unraid.md. -->
+<!-- Nuvenna on Unraid, bridge network. See docs/unraid.md. -->
 <Container version="2">
   <Name>nuvenna</Name>
   <Repository>ghcr.io/spidobot/nuvenna:latest</Repository>
-  <Registry>https://github.com/spidobot/nuvenna/pkgs/container/nuvenna</Registry>
-  <Network>tvn</Network>
+  <Registry>https://github.com/Spidobot/Nuvenna/pkgs/container/nuvenna</Registry>
+  <Network>bridge</Network>
   <Shell>sh</Shell>
   <Privileged>false</Privileged>
-  <Support/>
-  <Project/>
-  <Overview>Nuvenna. Wiki with real-time editing, versions, comments, templates, ticket and query blocks. Open it through tvn-proxy, not directly: Tickvana and Nuvenna must share one address.</Overview>
+  <ExtraParams>--add-host=host.docker.internal:host-gateway</ExtraParams>
+  <Support>https://github.com/Spidobot/Nuvenna/issues</Support>
+  <Project>https://github.com/Spidobot/Nuvenna</Project>
+  <Overview>Nuvenna: team wiki with real-time editing, versions, comments, templates, ticket and query blocks. Opens at http://SERVER-IP:8082/nuvenna/ . For both apps under one address (shared sign-in, tickets in pages) put them behind one proxy host, see docs/unraid.md.</Overview>
   <Category>Productivity: Tools:</Category>
-  <Config Name="Public address" Target="BASE_URL" Default="http://tower:8080" Mode="" Description="The address you open in the browser, without a trailing slash: the proxy, e.g. http://192.168.1.10:8080 or https://work.example.org. Same value in both apps." Type="Variable" Display="always" Required="true" Mask="false">http://tower:8080</Config>
-  <Config Name="Secret key" Target="SECRET_KEY" Default="" Mode="" Description="At least 32 random characters, same in both apps. Never change it later (it encrypts stored passwords). Generate: openssl rand -base64 48" Type="Variable" Display="always" Required="true" Mask="true"/>
-  <Config Name="Database" Target="DB_URL" Default="postgres://tvn:PASSWORD@tvn-db:5432/tvn" Mode="" Description="postgres://… or mysql://… Replace PASSWORD with the database password." Type="Variable" Display="always" Required="true" Mask="true">postgres://tvn:PASSWORD@tvn-db:5432/tvn</Config>
-  <Config Name="Query engine database" Target="DB_QUERY_URL" Default="postgres://tvn_query:PASSWORD@tvn-db:5432/tvn" Mode="" Description="Read-only role for SQL queries. Replace PASSWORD with the query role password. Leave empty to allow SQL for system administrators only." Type="Variable" Display="always" Required="false" Mask="true">postgres://tvn_query:PASSWORD@tvn-db:5432/tvn</Config>
-  <Config Name="Behind a proxy" Target="TRUST_PROXY" Default="true" Mode="" Description="Keep true: the app runs behind tvn-proxy." Type="Variable" Display="advanced" Required="true" Mask="false">true</Config>
+  <WebUI>http://[IP]:[PORT:3000]/nuvenna/</WebUI>
+  <Icon>https://raw.githubusercontent.com/Spidobot/Nuvenna/main/apps/nuvenna/web/public/icon-512.png</Icon>
+  <Config Name="Web port" Target="3000" Default="8082" Mode="tcp" Description="Port on the server. Open http://SERVER-IP:8082/nuvenna/" Type="Port" Display="always" Required="true" Mask="false">8082</Config>
+  <Config Name="Database password" Target="DB_PASSWORD" Default="" Mode="" Description="Password of the database user, as set in tvn-db." Type="Variable" Display="always" Required="true" Mask="true"></Config>
+  <Config Name="Query role password" Target="DB_QUERY_PASSWORD" Default="" Mode="" Description="Password of the read-only role tvn_query (QUERY_DB_PASSWORD in tvn-db). Empty: only administrators may write SQL." Type="Variable" Display="always" Required="false" Mask="true"></Config>
+  <Config Name="Database host" Target="DB_HOST" Default="host.docker.internal" Mode="" Description="host.docker.internal is the Unraid server itself (works on the bridge network). Or the IP of another database server." Type="Variable" Display="advanced" Required="true" Mask="false">host.docker.internal</Config>
+  <Config Name="Database port" Target="DB_PORT" Default="5432" Mode="" Description="" Type="Variable" Display="advanced" Required="true" Mask="false">5432</Config>
+  <Config Name="Database type" Target="DB_TYPE" Default="postgres" Mode="" Description="postgres or mariadb" Type="Variable" Display="advanced" Required="true" Mask="false">postgres</Config>
+  <Config Name="Database user" Target="DB_USER" Default="tvn" Mode="" Description="" Type="Variable" Display="advanced" Required="true" Mask="false">tvn</Config>
+  <Config Name="Database name" Target="DB_NAME" Default="tvn" Mode="" Description="" Type="Variable" Display="advanced" Required="true" Mask="false">tvn</Config>
+  <Config Name="Public address" Target="BASE_URL" Default="" Mode="" Description="Only for links in mails and for single sign-on: the address you open, e.g. https://work.example.org. Empty is fine for a start." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+  <Config Name="Secret key" Target="SECRET_KEY" Default="" Mode="" Description="Empty: generated on first start and kept in the data folder (shared by both apps)." Type="Variable" Display="advanced" Required="false" Mask="true"></Config>
+  <Config Name="Behind a proxy" Target="TRUST_PROXY" Default="true" Mode="" Description="true behind Nginx Proxy Manager, SWAG or tvn-proxy; also harmless without one." Type="Variable" Display="advanced" Required="true" Mask="false">true</Config>
   <Config Name="Largest attachment (MB)" Target="MAX_UPLOAD_MB" Default="50" Mode="" Description="" Type="Variable" Display="advanced" Required="false" Mask="false">50</Config>
-  <Config Name="Attachments" Target="/data" Default="/mnt/user/appdata/tvn/data" Mode="rw" Description="Same folder for Tickvana and Nuvenna." Type="Path" Display="advanced" Required="true" Mask="false">/mnt/user/appdata/tvn/data</Config>
+  <Config Name="Data" Target="/data" Default="/mnt/user/appdata/tvn/data" Mode="rw" Description="Attachments and the secret key. The same folder for Tickvana and Nuvenna." Type="Path" Display="advanced" Required="true" Mask="false">/mnt/user/appdata/tvn/data</Config>
+  <Config Name="PUID" Target="PUID" Default="99" Mode="" Description="" Type="Variable" Display="advanced" Required="true" Mask="false">99</Config>
+  <Config Name="PGID" Target="PGID" Default="100" Mode="" Description="" Type="Variable" Display="advanced" Required="true" Mask="false">100</Config>
+  <Config Name="UMASK" Target="UMASK" Default="0002" Mode="" Description="" Type="Variable" Display="advanced" Required="false" Mask="false">0002</Config>
 </Container>

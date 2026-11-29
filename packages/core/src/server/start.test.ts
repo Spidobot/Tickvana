@@ -1,12 +1,45 @@
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { expect, it } from "vitest";
 import type { CoreDb } from "../schema.js";
 import { describeEachDb } from "../testing/index.js";
 import { loadConfig, startApp } from "./start.js";
 
-it("names every configuration problem", () => {
-  expect(() => loadConfig({ PORT: "99999" })).toThrow(
-    /DB_URL[\s\S]*PORT|PORT[\s\S]*DB_URL/,
+it("fills in what a simple installation leaves out", () => {
+  const storage = mkdtempSync(join(tmpdir(), "tvn-config-"));
+  const first = loadConfig({
+    STORAGE_PATH: storage,
+    PORT: "8081",
+    DB_HOST: "host.docker.internal",
+    DB_PASSWORD: "p@ss/word",
+    DB_QUERY_PASSWORD: "q",
+  });
+  expect(first.DB_URL).toBe(
+    "postgres://tvn:p%40ss%2Fword@host.docker.internal:5432/tvn",
   );
+  expect(first.DB_QUERY_URL).toBe(
+    "postgres://tvn_query:q@host.docker.internal:5432/tvn",
+  );
+  expect(first.BASE_URL).toBe("http://localhost:8081");
+  // A key is made once and kept: the second app (or a restart) reads it.
+  expect(first.SECRET_KEY.length).toBeGreaterThanOrEqual(32);
+  expect(readFileSync(join(storage, "secret-key"), "utf8")).toBe(
+    first.SECRET_KEY,
+  );
+  expect(
+    loadConfig({ STORAGE_PATH: storage, DB_PASSWORD: "x" }).SECRET_KEY,
+  ).toBe(first.SECRET_KEY);
+  expect(
+    loadConfig({ STORAGE_PATH: storage, DB_TYPE: "mariadb", DB_PASSWORD: "x" })
+      .DB_URL,
+  ).toBe("mysql://tvn:x@localhost:3306/tvn");
+});
+
+it("names every configuration problem", () => {
+  expect(() =>
+    loadConfig({ PORT: "99999", SECRET_KEY: "x".repeat(32) }),
+  ).toThrow(/DB_URL[\s\S]*PORT|PORT[\s\S]*DB_URL/);
   expect(
     loadConfig({
       DB_URL: "postgres://u:p@h/d",

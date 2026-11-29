@@ -130,6 +130,14 @@ it("serves the web app, with index.html for client-side routes", async () => {
   expect(deep.body).toContain("shell");
 });
 
+it("sends / and the bare app path to the app", async () => {
+  for (const url of ["/", "/tickvana"]) {
+    const res = await app.inject(url);
+    expect(res.statusCode, url).toBe(302);
+    expect(res.headers.location, url).toBe("/tickvana/");
+  }
+});
+
 it("answers JSON 404 for unknown API routes and paths outside the app", async () => {
   for (const url of ["/tickvana/api/nope", "/pages/x", "/trackx"]) {
     const res = await app.inject(url);

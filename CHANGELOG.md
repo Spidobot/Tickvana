@@ -5,6 +5,31 @@ All notable changes, newest first. Versions follow
 
 ## [Unreleased]
 
+## [0.1.1] – 2026-11-29
+
+Easier to install, above all on Unraid.
+
+### Changed
+
+- The container starts as root, hands `/data` to `PUID:PGID` (default 99:100)
+  and then runs as that user, so an existing appdata folder works.
+- `SECRET_KEY` may be left out: it is generated once and kept in
+  `/data/secret-key`, shared by both apps.
+- `BASE_URL` may be left out; it is needed only for links in mails and for
+  single sign-on. Signing in works from whatever address the browser uses.
+- The database can be given as `DB_HOST`, `DB_PASSWORD` and so on instead of
+  `DB_URL`.
+- The session cookie is Secure whenever the browser talks HTTPS, also through
+  a proxy, and not otherwise.
+- Unraid templates for the bridge network with their own ports (8081, 8082);
+  the database is reached through `host.docker.internal`. Instructions for
+  Nginx Proxy Manager in docs/unraid.md.
+
+### Fixed
+
+- Opening `/` or `/tickvana` without the trailing slash showed a JSON error
+  instead of the app.
+
 ## [0.1.0] – 2026-11-15
 
 The first release, with everything planned for milestones M1 to M4:

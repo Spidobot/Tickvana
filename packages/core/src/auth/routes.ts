@@ -84,16 +84,18 @@ export async function installAuth(
 ): Promise<{ setSessionCookie: (reply: FastifyReply, token: string) => void }> {
   const { db } = opts;
   const origin = new URL(opts.baseUrl).origin;
-  const cookieOptions = {
+  // Secure whenever the browser talks HTTPS, also through a proxy that says
+  // so (TRUST_PROXY). Plain HTTP on a home server keeps working.
+  const cookieOptions = (reply: FastifyReply) => ({
     path: "/",
     httpOnly: true,
     sameSite: "lax" as const,
-    secure: origin.startsWith("https:"),
-  };
+    secure: reply.request.protocol === "https",
+  });
 
   const setSessionCookie = (reply: FastifyReply, token: string) =>
     reply.setCookie(COOKIE, token, {
-      ...cookieOptions,
+      ...cookieOptions(reply),
       maxAge: 30 * 24 * 60 * 60,
     });
 
@@ -115,7 +117,11 @@ export async function installAuth(
     }
     // Cookies travel with cross-site requests, tokens do not. So everything
     // without a token that can change state must come from our own origin.
-    if (!SAFE_METHODS.has(req.method) && req.headers.origin !== origin) {
+    // The configured address, or the address the request actually came to
+    // (another IP, port or proxy host): a foreign site matches neither.
+    const own = `${req.protocol}://${req.host}`;
+    const from = req.headers.origin;
+    if (!SAFE_METHODS.has(req.method) && from !== origin && from !== own) {
       throw new AppError(403, "bad_origin", "Cross-origin request rejected");
     }
     const session = req.cookies[COOKIE];
@@ -208,7 +214,7 @@ export async function installAuth(
         async (req, reply) => {
           const session = req.cookies[COOKIE];
           if (session) await destroySession(db, session);
-          reply.clearCookie(COOKIE, cookieOptions);
+          reply.clearCookie(COOKIE, cookieOptions(reply));
           return reply.status(204).send(null);
         },
       );

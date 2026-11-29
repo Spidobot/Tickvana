@@ -118,9 +118,11 @@ function Gate({
     if (!branding.data) return;
     document.title = branding.data.productName;
     if (branding.data.faviconUrl) {
-      const link =
-        document.querySelector<HTMLLinkElement>("link[rel=icon]") ??
-        document.head.appendChild(document.createElement("link"));
+      // An uploaded favicon replaces every icon the app ships with.
+      document
+        .querySelectorAll("link[rel=icon], link[rel=apple-touch-icon]")
+        .forEach((l) => l.remove());
+      const link = document.head.appendChild(document.createElement("link"));
       link.rel = "icon";
       link.href = branding.data.faviconUrl;
     }

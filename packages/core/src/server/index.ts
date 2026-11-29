@@ -177,6 +177,10 @@ export async function createServer(
     });
   }
 
+  // Opened directly or through a proxy without the path: show the app.
+  app.get("/", (_req, reply) => reply.redirect(`${opts.prefix}/`));
+  app.get(opts.prefix, (_req, reply) => reply.redirect(`${opts.prefix}/`));
+
   app.setNotFoundHandler((req, reply) => {
     const isApi = req.url === api || req.url.startsWith(`${api}/`);
     const inApp =

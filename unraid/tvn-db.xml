@@ -1,20 +1,21 @@
 <?xml version="1.0"?>
-<!-- Tickvana and Nuvenna on Unraid: the database. Optional when you already run PostgreSQL or MariaDB. See docs/unraid.md. -->
+<!-- PostgreSQL for Tickvana and Nuvenna. Optional when you already run PostgreSQL or MariaDB. See docs/unraid.md. -->
 <Container version="2">
   <Name>tvn-db</Name>
   <Repository>postgres:16</Repository>
   <Registry>https://hub.docker.com/_/postgres</Registry>
-  <Network>tvn</Network>
-  <Shell>bash</Shell>
+  <Network>bridge</Network>
+  <Shell>sh</Shell>
   <Privileged>false</Privileged>
-  <Support/>
-  <Project/>
-  <Overview>PostgreSQL for Tickvana and Nuvenna. Creates the read-only role for the query engine on first start (script in appdata/tvn/initdb).</Overview>
+  <Support></Support>
+  <Project></Project>
+  <Overview>PostgreSQL for Tickvana and Nuvenna. Creates the read-only role for the query engine on first start (script in appdata/tvn/initdb). The apps reach it through host.docker.internal:5432.</Overview>
   <Category>Productivity: Tools:</Category>
+  <Config Name="Port" Target="5432" Default="5432" Mode="tcp" Description="Change it if another PostgreSQL already uses 5432, and set the same Database port in both apps." Type="Port" Display="always" Required="true" Mask="false">5432</Config>
   <Config Name="Database user" Target="POSTGRES_USER" Default="tvn" Mode="" Description="" Type="Variable" Display="always" Required="true" Mask="false">tvn</Config>
-  <Config Name="Database password" Target="POSTGRES_PASSWORD" Default="" Mode="" Description="Same value as in DB_URL of Tickvana and Nuvenna." Type="Variable" Display="always" Required="true" Mask="true"/>
+  <Config Name="Database password" Target="POSTGRES_PASSWORD" Default="" Mode="" Description="Enter the same as Database password in both apps." Type="Variable" Display="always" Required="true" Mask="true"></Config>
   <Config Name="Database name" Target="POSTGRES_DB" Default="tvn" Mode="" Description="" Type="Variable" Display="always" Required="true" Mask="false">tvn</Config>
-  <Config Name="Query role password" Target="QUERY_DB_PASSWORD" Default="" Mode="" Description="Password of the read-only role tvn_query. Same value as in DB_QUERY_URL." Type="Variable" Display="always" Required="true" Mask="true"/>
-  <Config Name="Data" Target="/var/lib/postgresql/data" Default="/mnt/user/appdata/tvn/db" Mode="rw" Description="Database files." Type="Path" Display="advanced" Required="true" Mask="false">/mnt/user/appdata/tvn/db</Config>
+  <Config Name="Query role password" Target="QUERY_DB_PASSWORD" Default="" Mode="" Description="Enter the same as Query role password in both apps." Type="Variable" Display="always" Required="true" Mask="true"></Config>
+  <Config Name="Data" Target="/var/lib/postgresql/data" Default="/mnt/user/appdata/tvn/db" Mode="rw" Description="" Type="Path" Display="advanced" Required="true" Mask="false">/mnt/user/appdata/tvn/db</Config>
   <Config Name="Init scripts" Target="/docker-entrypoint-initdb.d" Default="/mnt/user/appdata/tvn/initdb" Mode="ro" Description="Holds 10-query-role.sh from the repository (docker/initdb)." Type="Path" Display="advanced" Required="true" Mask="false">/mnt/user/appdata/tvn/initdb</Config>
 </Container>
