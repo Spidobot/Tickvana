@@ -114,7 +114,7 @@ describeEachDb<CoreDb>("OIDC sign-in", (t) => {
         await installAuth(scope, {
           db: t.db,
           permissions: createPermissions(t.db),
-          baseUrl: ORIGIN,
+          publicOrigin: () => ORIGIN,
           secretKey: SECRET_KEY,
           sendPasswordReset: async () => {},
         });
@@ -167,7 +167,12 @@ describeEachDb<CoreDb>("OIDC sign-in", (t) => {
     const query = opts.returnTo
       ? `?returnTo=${encodeURIComponent(opts.returnTo)}`
       : "";
-    const start = await app.inject(`${BASE}/oidc/login${query}`);
+    // As the browser sees it: the provider sends it back to this address.
+    const host = new URL(ORIGIN).host;
+    const start = await app.inject({
+      url: `${BASE}/oidc/login${query}`,
+      headers: { host },
+    });
     expect(start.statusCode).toBe(302);
     const flow = cookiePair(start.headers["set-cookie"], "tvn_oidc")!;
 
@@ -198,7 +203,7 @@ describeEachDb<CoreDb>("OIDC sign-in", (t) => {
 
     return app.inject({
       url: back.pathname + back.search,
-      headers: { cookie: flow },
+      headers: { cookie: flow, host },
     });
   }
 

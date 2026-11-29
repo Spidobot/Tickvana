@@ -74,6 +74,7 @@ const Row = ({ children }: { children: ReactNode }) => (
 export function SystemSettings() {
   const { t } = useTranslation();
   const tabs = [
+    ["general", <Settings kind="general" />],
     ["users", <Users />],
     ["groups", <Groups />],
     ["sso", <Settings kind="oidc" />],
@@ -332,40 +333,46 @@ function Members({ group }: { group: Group }) {
 // --- Sign-in and mail settings --------------------------------------------------------
 
 type SettingField = [key: string, type: "text" | "number" | "bool" | "secret"];
-const SETTINGS: Record<
-  "oidc" | "mail",
-  { path: string; fields: SettingField[] }
-> = {
-  oidc: {
-    path: "/core/settings/oidc",
-    fields: [
-      ["enabled", "bool"],
-      ["issuer", "text"],
-      ["clientId", "text"],
-      ["clientSecret", "secret"],
-      ["scopes", "text"],
-      ["label", "text"],
-      ["groupsClaim", "text"],
-      ["createUsers", "bool"],
-      ["autoRedirect", "bool"],
-      ["trustEmail", "bool"],
-    ],
-  },
-  mail: {
-    path: "/core/settings/mail",
-    fields: [
-      ["enabled", "bool"],
-      ["host", "text"],
-      ["port", "number"],
-      ["secure", "bool"],
-      ["user", "text"],
-      ["password", "secret"],
-      ["from", "text"],
-    ],
-  },
-};
+type SettingsKind = "general" | "oidc" | "mail";
+const SETTINGS: Record<SettingsKind, { path: string; fields: SettingField[] }> =
+  {
+    general: {
+      path: "/core/settings/general",
+      fields: [
+        ["publicAddress", "text"],
+        ["maxUploadMb", "number"],
+      ],
+    },
+    oidc: {
+      path: "/core/settings/oidc",
+      fields: [
+        ["enabled", "bool"],
+        ["issuer", "text"],
+        ["clientId", "text"],
+        ["clientSecret", "secret"],
+        ["scopes", "text"],
+        ["label", "text"],
+        ["groupsClaim", "text"],
+        ["createUsers", "bool"],
+        ["autoRedirect", "bool"],
+        ["trustEmail", "bool"],
+      ],
+    },
+    mail: {
+      path: "/core/settings/mail",
+      fields: [
+        ["enabled", "bool"],
+        ["host", "text"],
+        ["port", "number"],
+        ["secure", "bool"],
+        ["user", "text"],
+        ["password", "secret"],
+        ["from", "text"],
+      ],
+    },
+  };
 
-function Settings({ kind }: { kind: "oidc" | "mail" }) {
+function Settings({ kind }: { kind: SettingsKind }) {
   const { path } = SETTINGS[kind];
   const stored = useGet<Record<string, unknown>>(path).data;
   // Remount with the loaded values so the form starts from them.
@@ -376,7 +383,7 @@ function SettingsForm({
   kind,
   stored,
 }: {
-  kind: "oidc" | "mail";
+  kind: SettingsKind;
   stored: Record<string, unknown>;
 }) {
   const { t } = useTranslation();

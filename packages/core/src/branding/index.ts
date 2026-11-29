@@ -122,6 +122,8 @@ export interface BrandingRouteOptions {
   /** Name and accent of this app when no brand is set. */
   defaults: BrandDefaults;
   setSessionCookie: (reply: FastifyReply, token: string) => void;
+  /** Keeps the address of the first visit as the public address. */
+  learnAddress?: (origin: string) => Promise<void>;
 }
 
 /** Registers /core/branding, /core/branding.css and /core/setup. */
@@ -288,7 +290,16 @@ export async function installBrandingRoutes(
           })
           .execute();
       });
-      const { productName, accent } = req.body;
+      // Only what the person changed: the prefilled name of this app would
+      // otherwise become the name of the other app too.
+      const productName =
+        req.body.productName !== opts.defaults.productName
+          ? req.body.productName
+          : undefined;
+      const accent =
+        req.body.accent?.toLowerCase() !== opts.defaults.accent.toLowerCase()
+          ? req.body.accent
+          : undefined;
       if (productName || accent) {
         await setSetting(
           db,
@@ -300,6 +311,7 @@ export async function installBrandingRoutes(
           }),
         );
       }
+      await opts.learnAddress?.(`${req.protocol}://${req.host}`);
       opts.setSessionCookie(reply, await createSession(db, id));
       return reply.status(201).send({ id });
     },

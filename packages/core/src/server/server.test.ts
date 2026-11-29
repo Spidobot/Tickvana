@@ -38,6 +38,7 @@ beforeAll(async () => {
         },
         async (req) => ({ n: req.body.n }),
       );
+      r.get("/protocol", async (req) => ({ protocol: req.protocol }));
       r.get("/teapot", async () => {
         throw new AppError(418, "teapot", "No coffee", { hint: "tea" });
       });
@@ -152,4 +153,19 @@ it("documents routes as OpenAPI", async () => {
   expect(doc.info).toEqual({ title: "Track", version: "1.2.3" });
   expect(doc.paths["/tickvana/api/echo"].post.requestBody).toBeDefined();
   expect(doc.paths["/tickvana/api/health"]).toBeDefined();
+});
+
+it("believes forwarded headers from private networks only", async () => {
+  const ask = (remoteAddress: string) =>
+    app
+      .inject({
+        url: "/tickvana/api/protocol",
+        remoteAddress,
+        headers: { "x-forwarded-proto": "https" },
+      })
+      .then((res) => res.json<{ protocol: string }>().protocol);
+  expect(await ask("127.0.0.1")).toBe("https"); // proxy on the same host
+  expect(await ask("172.17.0.1")).toBe("https"); // Docker bridge
+  expect(await ask("192.168.1.20")).toBe("https"); // proxy on the LAN
+  expect(await ask("203.0.113.5")).toBe("http"); // anyone on the internet
 });

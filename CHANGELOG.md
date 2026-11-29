@@ -5,6 +5,31 @@ All notable changes, newest first. Versions follow
 
 ## [Unreleased]
 
+## [0.1.3] – 2026-11-29
+
+Only what is needed in the container; the rest in the app.
+
+### Changed
+
+- The Unraid template asks for the port, the data folder and the database
+  password; the database connection is under *Show more settings*.
+- New tab *Administration → System → General*: public address and largest
+  attachment. The public address is taken from the first visit until an
+  administrator changes it; `BASE_URL` and `MAX_UPLOAD_MB` still work.
+- `SECRET_KEY` may be left out: it is generated once and kept in the
+  database both apps share, so each app has its own data folder
+  (`appdata/tickvana`, `appdata/nuvenna`).
+- Proxies on private networks (Nginx Proxy Manager, Docker) are trusted
+  without `TRUST_PROXY`.
+- Single sign-on uses the address the browser came from as its redirect
+  address.
+- Default database user and name: `tickvana`.
+
+### Fixed
+
+- Nuvenna's real-time editing refused pages opened by IP and port.
+- Setting up Tickvana renamed Nuvenna to "Tickvana".
+
 ## [0.1.2] – 2026-11-29
 
 ### Fixed

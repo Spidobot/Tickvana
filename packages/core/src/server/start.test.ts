@@ -1,10 +1,11 @@
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
+import { migrateCore } from "../migrations/index.js";
 import type { CoreDb } from "../schema.js";
 import { describeEachDb } from "../testing/index.js";
-import { loadConfig, startApp } from "./start.js";
+import { loadConfig, startApp, storedSecretKey } from "./start.js";
 
 it("fills in what a simple installation leaves out", () => {
   const storage = mkdtempSync(join(tmpdir(), "tvn-config-"));
@@ -16,24 +17,24 @@ it("fills in what a simple installation leaves out", () => {
     DB_QUERY_PASSWORD: "q",
   });
   expect(first.DB_URL).toBe(
-    "postgres://tvn:p%40ss%2Fword@host.docker.internal:5432/tvn",
+    "postgres://tickvana:p%40ss%2Fword@host.docker.internal:5432/tickvana",
   );
   expect(first.DB_QUERY_URL).toBe(
-    "postgres://tvn_query:q@host.docker.internal:5432/tvn",
+    "postgres://tickvana_query:q@host.docker.internal:5432/tickvana",
   );
-  expect(first.BASE_URL).toBe("http://localhost:8081");
-  // A key is made once and kept: the second app (or a restart) reads it.
-  expect(first.SECRET_KEY.length).toBeGreaterThanOrEqual(32);
-  expect(readFileSync(join(storage, "secret-key"), "utf8")).toBe(
-    first.SECRET_KEY,
-  );
-  expect(
-    loadConfig({ STORAGE_PATH: storage, DB_PASSWORD: "x" }).SECRET_KEY,
-  ).toBe(first.SECRET_KEY);
+  expect(first.BASE_URL).toBeUndefined();
+  // No key: startApp takes it from the database. Nothing is written here.
+  expect(first.SECRET_KEY).toBeUndefined();
+  expect(readdirSync(storage)).toEqual([]);
   expect(
     loadConfig({ STORAGE_PATH: storage, DB_TYPE: "mariadb", DB_PASSWORD: "x" })
       .DB_URL,
-  ).toBe("mysql://tvn:x@localhost:3306/tvn");
+  ).toBe("mysql://tickvana:x@localhost:3306/tickvana");
+  // A key file from 0.1.1 or 0.1.2 is still used.
+  writeFileSync(join(storage, "secret-key"), "k".repeat(64) + "\n");
+  expect(
+    loadConfig({ STORAGE_PATH: storage, DB_PASSWORD: "x" }).SECRET_KEY,
+  ).toBe("k".repeat(64));
 });
 
 it("names every configuration problem", () => {
@@ -50,6 +51,23 @@ it("names every configuration problem", () => {
 });
 
 describeEachDb<CoreDb>("startApp", (t) => {
+  it("generates one secret key for both apps and keeps it", async () => {
+    await migrateCore(t);
+    await t.db
+      .deleteFrom("core_setting")
+      .where("key", "=", "secret_key")
+      .execute();
+    // Tickvana and Nuvenna start at the same moment.
+    const [a, b, c] = await Promise.all([
+      storedSecretKey(t.db),
+      storedSecretKey(t.db),
+      storedSecretKey(t.db),
+    ]);
+    expect(a.length).toBeGreaterThanOrEqual(32);
+    expect([b, c]).toEqual([a, a]);
+    expect(await storedSecretKey(t.db)).toBe(a); // a restart
+  });
+
   it("migrates, listens, and reports the database in health", async () => {
     const app = await startApp(
       {

@@ -33,8 +33,8 @@ declare module "fastify" {
 export interface AuthOptions {
   db: Kysely<CoreDb>;
   permissions: Permissions;
-  /** Public address, e.g. https://work.example.org. Decides the allowed Origin and the Secure flag. */
-  baseUrl: string;
+  /** Public address as an administrator set it, e.g. https://work.example.org. Also an allowed Origin. */
+  publicOrigin: () => string;
   secretKey: string;
   /** Delivers the reset link. Mail arrives with F-11. */
   sendPasswordReset: (user: AuthUser, token: string) => Promise<void>;
@@ -83,7 +83,6 @@ export async function installAuth(
   opts: AuthOptions,
 ): Promise<{ setSessionCookie: (reply: FastifyReply, token: string) => void }> {
   const { db } = opts;
-  const origin = new URL(opts.baseUrl).origin;
   // Secure whenever the browser talks HTTPS, also through a proxy that says
   // so (TRUST_PROXY). Plain HTTP on a home server keeps working.
   const cookieOptions = (reply: FastifyReply) => ({
@@ -121,7 +120,11 @@ export async function installAuth(
     // (another IP, port or proxy host): a foreign site matches neither.
     const own = `${req.protocol}://${req.host}`;
     const from = req.headers.origin;
-    if (!SAFE_METHODS.has(req.method) && from !== origin && from !== own) {
+    if (
+      !SAFE_METHODS.has(req.method) &&
+      from !== own &&
+      from !== opts.publicOrigin()
+    ) {
       throw new AppError(403, "bad_origin", "Cross-origin request rejected");
     }
     const session = req.cookies[COOKIE];
@@ -200,7 +203,6 @@ export async function installAuth(
 
       await installOidcRoutes(auth, {
         db,
-        origin,
         secretKey: opts.secretKey,
         setSessionCookie,
       });

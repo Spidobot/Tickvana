@@ -51,8 +51,8 @@ Leave out `--profile with-db` and point `DB_URL` at your server. The scheme
 picks the dialect:
 
 ```text
-DB_URL=postgres://tvn:secret@db.internal:5432/tvn
-DB_URL=mysql://tvn:secret@db.internal:3306/tvn
+DB_URL=postgres://tickvana:secret@db.internal:5432/tickvana
+DB_URL=mysql://tickvana:secret@db.internal:3306/tickvana
 ```
 
 The user needs to create tables (migrations run on every start). Tested
@@ -67,14 +67,14 @@ tokens or password hashes. The bundled database creates the role itself.
 For your own PostgreSQL:
 
 ```sql
-CREATE ROLE tvn_query LOGIN PASSWORD '…';
-GRANT USAGE ON SCHEMA public TO tvn_query;
+CREATE ROLE tickvana_query LOGIN PASSWORD '…';
+GRANT USAGE ON SCHEMA public TO tickvana_query;
 ```
 
 For MariaDB:
 
 ```sql
-CREATE USER 'tvn_query'@'%' IDENTIFIED BY '…';
+CREATE USER 'tickvana_query'@'%' IDENTIFIED BY '…';
 ```
 
 The app's own database user must be allowed to grant (`GRANT OPTION`, or be
@@ -86,15 +86,15 @@ administrators may write SQL, and the administration page says so.
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `DB_URL` | from the `DB_*` fields | `postgres://…` or `mysql://…` |
-| `DB_TYPE`, `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | `postgres`, `localhost`, 5432 / 3306, `tvn`, —, `tvn` | Instead of `DB_URL`; used when `DB_URL` is empty and `DB_PASSWORD` is set |
-| `DB_QUERY_URL` | from `DB_QUERY_USER` (`tvn_query`) and `DB_QUERY_PASSWORD` | Read-only role for the query engine |
-| `BASE_URL` | `http://localhost:PORT` | Public address; needed for links in mails and single sign-on |
-| `SECRET_KEY` | generated, kept in `STORAGE_PATH/secret-key` | ≥ 32 characters, see above |
-| `TRUST_PROXY` | `false` | `true` behind a proxy (set in compose) |
+| `DB_TYPE`, `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | `postgres`, `localhost`, 5432 / 3306, `tickvana`, —, `tickvana` | Instead of `DB_URL`; used when `DB_URL` is empty and `DB_PASSWORD` is set |
+| `DB_QUERY_URL` | from `DB_QUERY_USER` (`tickvana_query`) and `DB_QUERY_PASSWORD` | Read-only role for the query engine |
+| `BASE_URL` | the first visit's address | Public address; also under Administration → System → General |
+| `SECRET_KEY` | generated once and kept in the database | ≥ 32 characters, see above |
+| `TRUST_PROXY` | proxies on private networks | `true`: any proxy, `false`: none |
 | `ROLE` | `all` | `web` (requests only), `worker` (jobs only) or both |
 | `STORAGE_PATH` | `/data` | Attachments |
 | `PUID`, `PGID`, `UMASK` | `99`, `100`, `0002` | Owner of `/data`; the app runs as this user |
-| `MAX_UPLOAD_MB` | `50` | Largest attachment |
+| `MAX_UPLOAD_MB` | `50` | Largest attachment, until set under Administration → System → General |
 | `QUERY_TIMEOUT_MS` | `15000` | A query statement is stopped after this |
 | `QUERY_RATE_PER_MINUTE` | `60` | Statements per person and minute |
 | `PORT` | `3000` | Port inside the container |

@@ -119,7 +119,7 @@ describeEachDb<CoreDb>("mail", (t) => {
         await installAuth(scope, {
           db: t.db,
           permissions,
-          baseUrl: "http://localhost",
+          publicOrigin: () => "http://localhost",
           secretKey: SECRET_KEY,
           sendPasswordReset: async () => {},
         });

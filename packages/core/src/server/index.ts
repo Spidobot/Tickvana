@@ -50,9 +50,15 @@ export interface ServerOptions {
   /** Throws when a dependency (the database) is down. Used by the health route. */
   ready?: () => Promise<void>;
   logger?: boolean;
-  /** True when a reverse proxy sits in front, so client addresses come from X-Forwarded-For. */
-  trustProxy?: boolean;
+  /**
+   * Whose X-Forwarded-* headers count. Default: proxies on loopback and
+   * private networks (Nginx Proxy Manager, Caddy, Docker), never the internet.
+   */
+  trustProxy?: boolean | string;
 }
+
+/** Loopback, link-local and private address ranges (proxy-addr names). */
+export const PRIVATE_PROXIES = "loopback,linklocal,uniquelocal";
 
 const CSP = [
   "default-src 'self'",
@@ -76,7 +82,7 @@ export async function createServer(
     // Ids are ours, never taken from a request header.
     genReqId: () => uuidv7(),
     requestIdHeader: false,
-    trustProxy: opts.trustProxy ?? false,
+    trustProxy: opts.trustProxy ?? PRIVATE_PROXIES,
   });
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);

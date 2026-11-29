@@ -167,9 +167,7 @@ export async function installAttachments(
 
   await scope.register(
     async (sub) => {
-      await sub.register(multipart, {
-        limits: { fileSize: opts.maxBytes, files: 1, fields: 0 },
-      });
+      await sub.register(multipart, { limits: { files: 1, fields: 0 } });
       const r = sub.withTypeProvider<ZodTypeProvider>();
 
       const load = async (id: string) => {
@@ -194,7 +192,10 @@ export async function installAttachments(
           if (!(await ownerOf(ownerType).canWrite(user, ownerId)))
             throw forbidden();
 
-          const file = await req.file();
+          // Read per upload: an administrator may change the limit any time.
+          const file = await req.file({
+            limits: { fileSize: opts.maxBytes, files: 1, fields: 0 },
+          });
           if (!file)
             throw new AppError(
               400,

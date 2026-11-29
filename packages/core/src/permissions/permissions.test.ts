@@ -63,7 +63,7 @@ describeEachDb<CoreDb>("permissions", (t) => {
         await installAuth(scope, {
           db: t.db,
           permissions,
-          baseUrl: "http://localhost",
+          publicOrigin: () => "http://localhost",
           secretKey: "s".repeat(32),
           sendPasswordReset: async () => {},
         });

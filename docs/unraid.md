@@ -8,8 +8,8 @@ One template per app, both on the normal **bridge** network:
 | nuvenna | 8082 | `http://SERVER-IP:8082/nuvenna/` |
 
 They need a PostgreSQL or MariaDB you already run, e.g. from Community
-Applications. Create an empty database `tvn` and a user `tvn` that owns it;
-both apps use the same database. They reach it through
+Applications. Create an empty database `tickvana` and a user `tickvana` that owns
+it; both apps use the same database. They reach it through
 `host.docker.internal`, which the templates point at the Unraid server itself
 (`--add-host` in *Extra Parameters*).
 
@@ -26,20 +26,13 @@ Either add the repository under *Docker → Template repositories*
 *Apply*. Same for the other app. Click *WebUI* on tickvana: the first visit
 asks for the administrator account.
 
-Under *Show more settings*, all optional:
+*Show more settings* holds only the database connection —
+`host.docker.internal`, 5432, `postgres`, user and database `tickvana`.
+For MariaDB: type `mariadb`, port 3306. Another server: its IP as host.
 
-- *Database host, port, type, user, name* — `host.docker.internal`, 5432,
-  `postgres`, `tvn`, `tvn`. For MariaDB: type `mariadb`, port 3306. Another
-  server: its IP as host.
-- *Query role password* — a read-only role for SQL queries, see
-  [install.md](install.md#the-query-engines-read-only-role). Without it only
-  administrators may write SQL.
-- *Secret key* — empty: generated on the first start and kept in
-  `/mnt/user/appdata/tvn/data/secret-key`, shared by both apps. Keep that
-  file with your backups.
-- *Public address* — needed only for links in mails and for single sign-on,
-  e.g. `https://work.example.org`. Signing in works from any address.
-- *PUID / PGID* — 99 / 100 (nobody / users), as with other Unraid containers.
+Everything else is set in the app under *Administration → System*: the
+public address (taken from your first visit), the largest attachment, mail,
+single sign-on.
 
 ## 3. One address for both apps
 
@@ -64,7 +57,8 @@ A proxy host for your domain:
   Nuvenna edits in real time over a WebSocket.
 - *SSL:* a certificate as usual.
 
-Then set *Public address* in both apps to `https://your-domain`.
+Then set *Public address* under *Administration → System → General* to
+`https://your-domain`.
 
 ### SWAG, Traefik, Caddy and others
 
@@ -78,14 +72,15 @@ browser talks HTTPS.
 - Update: *Check for updates* in the Docker tab; migrations run when the
   apps start. Back up first.
 - Back up the database as you do for your other apps, and
-  `/mnt/user/appdata/tvn/data` (attachments and the secret key).
+  `/mnt/user/appdata/tickvana` and `/mnt/user/appdata/nuvenna`
+  (attachments).
 
 ## When it does not start
 
 Look at the container's log (the icon → *Logs*). Usual causes:
 
 - `password authentication failed` / `Access denied` — wrong database
-  password or user, or the database `tvn` does not exist.
+  password or user, or the database `tickvana` does not exist.
 - `ECONNREFUSED host.docker.internal:5432` — the database is not running,
   listens on another port, or *Extra Parameters* lost
   `--add-host=host.docker.internal:host-gateway`.

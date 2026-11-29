@@ -27,7 +27,7 @@ describeEachDb<CoreDb>("authentication", (t) => {
         await installAuth(scope, {
           db: t.db,
           permissions: createPermissions(t.db),
-          baseUrl: ORIGIN,
+          publicOrigin: () => ORIGIN,
           secretKey: "s".repeat(32),
           sendPasswordReset: async (_user, token) => void resets.push(token),
           rateLimitMax,

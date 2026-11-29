@@ -5,6 +5,7 @@ export const de = {
   system: {
     title: "System",
     tabs: {
+      general: "Allgemein",
       users: "Personen",
       groups: "Gruppen",
       sso: "Anmeldung",
@@ -54,6 +55,12 @@ export const de = {
       trustEmail: "E-Mail-Adressen des Anbieters vertrauen",
       trustEmailHint:
         "Für Microsoft Entra ID nötig. Nur beim eigenen Mandanten einschalten.",
+    },
+    general: {
+      publicAddress: "Öffentliche Adresse",
+      publicAddressHint:
+        "So öffnen andere die Anwendung, z. B. https://arbeit.example.org. Steht in Links in Mails.",
+      maxUploadMb: "Größter Anhang (MB)",
     },
     mail: {
       enabled: "Mailversand einschalten",
@@ -263,6 +270,7 @@ export const en: typeof de = {
   system: {
     title: "System",
     tabs: {
+      general: "General",
       users: "People",
       groups: "Groups",
       sso: "Sign-in",
@@ -312,6 +320,12 @@ export const en: typeof de = {
       trustEmail: "Trust the provider's e-mail addresses",
       trustEmailHint:
         "Needed for Microsoft Entra ID. Only for your own tenant.",
+    },
+    general: {
+      publicAddress: "Public address",
+      publicAddressHint:
+        "How others open the application, e.g. https://work.example.org. Used in links in mails.",
+      maxUploadMb: "Largest attachment (MB)",
     },
     mail: {
       enabled: "Send mail",

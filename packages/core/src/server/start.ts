@@ -1,13 +1,6 @@
 import { createHmac, randomBytes } from "node:crypto";
-import {
-  existsSync,
-  linkSync,
-  mkdirSync,
-  readFileSync,
-  unlinkSync,
-  writeFileSync,
-} from "node:fs";
-import { dirname, join } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import type {
   FastifyInstance,
   FastifyPluginAsync,
@@ -40,6 +33,7 @@ import {
   type BrandDefaults,
 } from "../branding/index.js";
 import { createDb, ping, type Database } from "../db/index.js";
+import { createGeneral, installGeneralRoutes } from "../general.js";
 import { createMailer, installMailRoutes, type Mailer } from "../mail/index.js";
 import { installSystemRoutes } from "../system/index.js";
 import { migrateCore } from "../migrations/index.js";
@@ -69,12 +63,21 @@ import { AppError, createServer } from "./index.js";
 
 const configSchema = z.object({
   DB_URL: z.url(),
-  /** Public address of the installation, e.g. https://work.example.org */
-  BASE_URL: z.url(),
-  /** Signs reset links and encrypts stored credentials. */
-  SECRET_KEY: z.string().min(32),
-  /** Set to true behind Caddy or another reverse proxy. */
-  TRUST_PROXY: z.stringbool().default(false),
+  /**
+   * Public address, e.g. https://work.example.org. Optional: administrators
+   * set it in the app, and the first visit's address is kept until then.
+   */
+  BASE_URL: z.url().optional(),
+  /**
+   * Signs reset links and encrypts stored credentials. Optional: generated
+   * once and kept in the database when missing.
+   */
+  SECRET_KEY: z.string().min(32).optional(),
+  /**
+   * Whether X-Forwarded-* headers count. Unset: from proxies on private
+   * networks only, which suits a proxy manager on the same server or LAN.
+   */
+  TRUST_PROXY: z.stringbool().optional(),
   /** all: API and background jobs in one process. web / worker: only one of them. */
   ROLE: z.enum(["all", "web", "worker"]).default("all"),
   /** Where attachments are stored. Mount a volume here. */
@@ -94,18 +97,17 @@ const configSchema = z.object({
   /** SQL statements a client may run per minute. */
   QUERY_RATE_PER_MINUTE: z.coerce.number().int().min(1).default(60),
 });
-export type Config = z.infer<typeof configSchema>;
+type ParsedConfig = z.infer<typeof configSchema>;
+export type Config = ParsedConfig & { SECRET_KEY: string };
 /** The settings without a default, plus any others to override. */
-export type StartConfig = Pick<Config, "DB_URL" | "BASE_URL" | "SECRET_KEY"> &
-  Partial<Config>;
+export type StartConfig = Pick<ParsedConfig, "DB_URL"> & Partial<ParsedConfig>;
 
 /**
  * Fills what a simple installation (Unraid, one docker run) leaves out:
  * - DB_URL from DB_TYPE, DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME,
  *   DB_QUERY_URL from DB_QUERY_USER and DB_QUERY_PASSWORD;
- * - BASE_URL as http://localhost:PORT (the sign-in works from any address;
- *   mails and single sign-on need the real one);
- * - SECRET_KEY generated once and kept in STORAGE_PATH/secret-key.
+ * - SECRET_KEY: when missing, startApp generates one and keeps it in the
+ *   database, so both apps share it without sharing a folder.
  */
 function withDefaults(
   env: Record<string, string | undefined>,
@@ -117,41 +119,58 @@ function withDefaults(
         ? "mysql"
         : "postgres";
     const port = env.DB_PORT ?? (type === "mysql" ? "3306" : "5432");
-    return `${type}://${encodeURIComponent(user ?? "")}:${encodeURIComponent(password ?? "")}@${env.DB_HOST ?? "localhost"}:${port}/${encodeURIComponent(env.DB_NAME ?? "tvn")}`;
+    return `${type}://${encodeURIComponent(user ?? "")}:${encodeURIComponent(password ?? "")}@${env.DB_HOST ?? "localhost"}:${port}/${encodeURIComponent(env.DB_NAME ?? "tickvana")}`;
   };
   if (!out.DB_URL && env.DB_PASSWORD)
-    out.DB_URL = db(env.DB_USER ?? "tvn", env.DB_PASSWORD);
+    out.DB_URL = db(env.DB_USER ?? "tickvana", env.DB_PASSWORD);
   if (!out.DB_QUERY_URL && env.DB_QUERY_PASSWORD)
     out.DB_QUERY_URL = db(
-      env.DB_QUERY_USER ?? "tvn_query",
+      env.DB_QUERY_USER ?? "tickvana_query",
       env.DB_QUERY_PASSWORD,
     );
-  out.BASE_URL ||= `http://localhost:${env.PORT ?? "3000"}`;
-  if (!out.SECRET_KEY) {
-    const file = join(env.STORAGE_PATH ?? "/data", "secret-key");
-    if (!existsSync(file)) {
-      mkdirSync(dirname(file), { recursive: true });
-      // Both apps share the folder; whoever starts first writes it, the other
-      // reads it. Written aside and linked in, so nobody reads it half written.
-      const tmp = `${file}.${process.pid}.${randomBytes(4).toString("hex")}`;
-      writeFileSync(tmp, randomBytes(48).toString("base64"), { mode: 0o600 });
-      try {
-        linkSync(tmp, file);
-      } catch {
-        // linked meanwhile by the other app
-      } finally {
-        unlinkSync(tmp);
-      }
-    }
+  // Installations from 0.1.1 and 0.1.2 kept a generated key in a file.
+  const file = join(env.STORAGE_PATH ?? "/data", "secret-key");
+  if (!out.SECRET_KEY && existsSync(file))
     out.SECRET_KEY = readFileSync(file, "utf8").trim();
-  }
   return out;
+}
+
+const SECRET_KEY_SETTING = "secret_key";
+
+/**
+ * The key generated for an installation without SECRET_KEY. Kept in the
+ * database both apps share: whichever starts first stores it (the primary
+ * key lets only one insert win), the other reads it.
+ */
+export async function storedSecretKey(db: Kysely<CoreDb>): Promise<string> {
+  const read = async () => {
+    const row = await db
+      .selectFrom("core_setting")
+      .select("value_json")
+      .where("key", "=", SECRET_KEY_SETTING)
+      .executeTakeFirst();
+    return row ? (JSON.parse(row.value_json) as string) : undefined;
+  };
+  const found = await read();
+  if (found) return found;
+  await db
+    .insertInto("core_setting")
+    .values({
+      key: SECRET_KEY_SETTING,
+      value_json: JSON.stringify(randomBytes(48).toString("base64")),
+      updated_at: new Date(),
+    })
+    .execute()
+    .catch(() => {}); // the other app stored one first
+  const stored = await read();
+  if (!stored) throw new Error("Could not store the generated secret key");
+  return stored;
 }
 
 /** Reads and validates the start-up variables. Fails with all problems at once. */
 export function loadConfig(
   env: Record<string, string | undefined> = process.env,
-): Config {
+): ParsedConfig {
   const parsed = configSchema.safeParse(withDefaults(env));
   if (!parsed.success) {
     throw new Error(`Invalid configuration:\n${z.prettifyError(parsed.error)}`);
@@ -236,21 +255,39 @@ export async function startApp(
   /** Build the server without touching the database or the network. For the API description. */
   offline = false,
 ): Promise<RunningApp> {
-  const { DB_URL, BASE_URL, SECRET_KEY } = given;
-  const config: Config = {
-    ...loadConfig({ DB_URL, BASE_URL, SECRET_KEY }),
+  const { DB_URL, BASE_URL, SECRET_KEY, STORAGE_PATH } = given;
+  const parsed = {
+    ...loadConfig({ DB_URL, BASE_URL, SECRET_KEY, STORAGE_PATH }),
     ...given,
   };
-  const database = createDb<CoreDb>(config.DB_URL);
+  const database = createDb<CoreDb>(parsed.DB_URL);
   try {
     if (!offline) {
       await migrateCore(database);
       await def.migrate?.(database);
     }
+    const config: Config = {
+      ...parsed,
+      SECRET_KEY:
+        parsed.SECRET_KEY ??
+        (offline
+          ? randomBytes(48).toString("base64")
+          : await storedSecretKey(database.db)),
+    };
     const permissions = createPermissions(database.db);
     const queue = createQueue(database.db, {
       onError: (error, job) =>
         server?.log.error({ err: error, job }, "job failed"),
+    });
+    // Public address and upload limit: set by an administrator in the app,
+    // until then what the environment says.
+    const general = await createGeneral(database.db, {
+      origin: config.BASE_URL
+        ? new URL(config.BASE_URL).origin
+        : `http://localhost:${config.PORT}`,
+      maxUploadMb: config.MAX_UPLOAD_MB,
+      // An address set in the environment is not replaced by the first visit's.
+      learn: !config.BASE_URL,
     });
     const brand = def.brand ?? { productName: def.name, accent: "#4f6bff" };
     const mailer = createMailer(database.db, config.SECRET_KEY, queue, brand);
@@ -260,7 +297,7 @@ export async function startApp(
       secretKey: config.SECRET_KEY,
     });
     const setPasswordUrl = (token: string) =>
-      `${new URL(config.BASE_URL).origin}${def.prefix}/reset-password?token=${encodeURIComponent(token)}`;
+      `${general.origin}${def.prefix}/reset-password?token=${encodeURIComponent(token)}`;
     const queryDb = config.DB_QUERY_URL
       ? createDb<unknown>(config.DB_QUERY_URL)
       : undefined;
@@ -277,7 +314,9 @@ export async function startApp(
     const saved: { current?: SavedQueries } = {};
     const notifier = createNotifier(database.db, queue, mailer, {
       secretKey: config.SECRET_KEY,
-      origin: new URL(config.BASE_URL).origin,
+      get origin() {
+        return general.origin;
+      },
       apiBase: `${def.prefix}/api`,
     });
     // Owners are registered while routes are built, the routes that use them come later.
@@ -362,7 +401,9 @@ export async function startApp(
             .update(value)
             .digest("base64url"),
       },
-      baseUrl: `${new URL(config.BASE_URL).origin}${def.prefix}`,
+      get baseUrl() {
+        return `${general.origin}${def.prefix}`;
+      },
       database,
       permissions,
       queue,
@@ -382,7 +423,9 @@ export async function startApp(
             {
               db: database.db,
               storagePath: config.STORAGE_PATH,
-              maxBytes: config.MAX_UPLOAD_MB * 1024 * 1024,
+              get maxBytes() {
+                return general.maxBytes;
+              },
             },
             input,
           ),
@@ -396,7 +439,7 @@ export async function startApp(
         const { setSessionCookie } = await installAuth(scope, {
           db: database.db,
           permissions,
-          baseUrl: config.BASE_URL,
+          publicOrigin: () => general.origin,
           secretKey: config.SECRET_KEY,
           sendPasswordReset: (user, token) => {
             const de = user.locale.startsWith("de");
@@ -421,6 +464,7 @@ export async function startApp(
         cookie.set = setSessionCookie;
         await installPermissionRoutes(scope, database.db, permissions);
         await installMailRoutes(scope, database.db, config.SECRET_KEY, mailer);
+        await installGeneralRoutes(scope, database.db, general);
         await installSystemRoutes(scope, {
           db: database.db,
           secretKey: config.SECRET_KEY,
@@ -438,8 +482,7 @@ export async function startApp(
           permissions,
           queue,
           mailer,
-          queryUrl: (id) =>
-            `${new URL(config.BASE_URL).origin}${def.prefix}/queries/${id}`,
+          queryUrl: (id) => `${general.origin}${def.prefix}/queries/${id}`,
         });
         await installDashboards(scope, {
           db: database.db,
@@ -457,11 +500,14 @@ export async function startApp(
         const attachments = await installAttachments(scope, {
           db: database.db,
           storagePath: config.STORAGE_PATH,
-          maxBytes: config.MAX_UPLOAD_MB * 1024 * 1024,
+          get maxBytes() {
+            return general.maxBytes;
+          },
         });
         for (const [type, owner] of owners)
           attachments.registerOwner(type, owner);
         await installBrandingRoutes(scope, {
+          learnAddress: (origin) => general.learn(origin),
           db: database.db,
           permissions,
           attachments,
@@ -501,6 +547,7 @@ export async function startApp(
       if (config.ROLE !== "web") await queue.start();
     }
     const close = async () => {
+      general.stop();
       await queue.stop();
       await queryDb?.db.destroy();
       await server.close();

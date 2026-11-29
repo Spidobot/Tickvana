@@ -1,4 +1,4 @@
-import type { FastifyInstance, FastifyReply } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import type { Kysely } from "kysely";
 import * as oidc from "openid-client";
@@ -219,8 +219,6 @@ export async function provisionOidcUser(
 
 export interface OidcRouteOptions {
   db: Kysely<CoreDb>;
-  /** Origin of the installation, e.g. https://work.example.org */
-  origin: string;
   secretKey: string;
   /** Sets the session cookie on the reply. Shared with password login. */
   setSessionCookie: (reply: FastifyReply, token: string) => void;
@@ -237,15 +235,18 @@ export async function installOidcRoutes(
   opts: OidcRouteOptions,
 ): Promise<void> {
   const { db } = opts;
-  const secure = opts.origin.startsWith("https:");
-  const flowCookie = {
+  // The address the browser used, also behind a proxy: that is where the
+  // identity provider sends it back, and what must be registered there.
+  const here = (req: FastifyRequest) => `${req.protocol}://${req.host}`;
+  const flowCookie = (req: FastifyRequest) => ({
     path: "/",
     httpOnly: true,
     sameSite: "lax" as const,
-    secure,
-  };
+    secure: req.protocol === "https",
+  });
   // e.g. https://work.example.org/tickvana/api/core/auth/oidc/callback
-  const redirectUri = `${opts.origin}${auth.prefix}/oidc/callback`;
+  const redirectUri = (req: FastifyRequest) =>
+    `${here(req)}${auth.prefix}/oidc/callback`;
 
   // Discovery result, reused until the stored configuration changes.
   let cached: { key: string; client: oidc.Configuration } | undefined;
@@ -290,7 +291,7 @@ export async function installOidcRoutes(
       const state = oidc.randomState();
       const nonce = oidc.randomNonce();
       const url = oidc.buildAuthorizationUrl(await client(config), {
-        redirect_uri: redirectUri,
+        redirect_uri: redirectUri(req),
         scope: config.scopes,
         state,
         nonce,
@@ -307,7 +308,7 @@ export async function installOidcRoutes(
           nonce,
           returnTo: safeReturnTo(req.query.returnTo),
         }),
-        { ...flowCookie, maxAge: 600 },
+        { ...flowCookie(req), maxAge: 600 },
       );
       return reply.redirect(url.href);
     },
@@ -326,7 +327,7 @@ export async function installOidcRoutes(
           returnTo: z.string(),
         })
         .safeParse(JSON.parse(req.cookies[FLOW_COOKIE] || "null"));
-      reply.clearCookie(FLOW_COOKIE, flowCookie);
+      reply.clearCookie(FLOW_COOKIE, flowCookie(req));
       if (!flow.success)
         throw new AppError(400, "sso_failed", "Sign-in expired. Start again");
 
@@ -334,7 +335,7 @@ export async function installOidcRoutes(
       try {
         const tokens = await oidc.authorizationCodeGrant(
           await client(config),
-          new URL(req.url, opts.origin),
+          new URL(req.url, here(req)),
           {
             pkceCodeVerifier: flow.data.verifier,
             expectedState: flow.data.state,
