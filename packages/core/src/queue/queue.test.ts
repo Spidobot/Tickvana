@@ -1,3 +1,4 @@
+import type { KyselyPlugin } from "kysely";
 import { beforeAll, beforeEach, expect, it } from "vitest";
 import { createDb } from "../db/index.js";
 import { migrateCore } from "../migrations/index.js";
@@ -197,6 +198,50 @@ describeEachDb<CoreDb>("events and jobs", (t) => {
       "done",
       "pending",
     ]);
+  });
+
+  it("runs a recurring job once per slot when workers race for it", async () => {
+    // B reads the row as due, then A claims it, runs it and sets it back to
+    // pending for the next slot. B's claim must not succeed after that.
+    let ticks = 0;
+    let aDone!: () => void;
+    const aFinished = new Promise<void>((resolve) => (aDone = resolve));
+    // Holds back B's list of due jobs until A has finished.
+    const holdDue: KyselyPlugin = {
+      transformQuery: (args) => args.node,
+      transformResult: async (args) => {
+        if (args.result.rows.some((r) => "payload_json" in (r as object)))
+          await aFinished;
+        return args.result;
+      },
+    };
+    const a = createQueue(t.db, { pollMs: 5 });
+    const b = createQueue(t.db.withPlugin(holdDue), { pollMs: 5 });
+    for (const q of [a, b])
+      q.every("race", 60_000, async () => {
+        ticks++;
+      });
+    await t.db
+      .insertInto("core_job")
+      .values({
+        id: "every:race",
+        type: "every:race",
+        payload_json: "null",
+        run_at: new Date(Date.now() - 1000),
+        state: "pending",
+        attempts: 0,
+        locked_by: null,
+        locked_at: null,
+        last_error: null,
+        created_at: new Date(),
+      })
+      .execute();
+
+    const late = b.runDue();
+    expect(await a.runDue()).toBe(1);
+    aDone();
+    expect(await late).toBe(0);
+    expect(ticks).toBe(1);
   });
 
   it("keeps one row per recurring job and re-arms it, even after errors", async () => {

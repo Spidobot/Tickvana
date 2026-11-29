@@ -245,13 +245,16 @@ export function createQueue(
 
       let ran = 0;
       const runOne = async (job: (typeof due)[number]) => {
-        // The claim: only one worker's UPDATE finds the row still pending.
+        // The claim: only one worker's UPDATE finds the row still pending and
+        // due. "Due" matters: another worker may have run it meanwhile and set
+        // it back to pending for a later slot or retry.
         // If the claim itself errors, the job stays pending for the next poll.
         const claim = await db
           .updateTable("core_job")
           .set({ state: "running", locked_by: workerId, locked_at: now })
           .where("id", "=", job.id)
           .where("state", "=", "pending")
+          .where("run_at", "<=", now)
           .executeTakeFirst()
           .catch((error: unknown) => {
             onError(error, job);

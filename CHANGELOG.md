@@ -5,6 +5,13 @@ All notable changes, newest first. Versions follow
 
 ## [Unreleased]
 
+## [0.1.2] – 2026-11-29
+
+### Fixed
+
+- A recurring background job could run twice when two workers polled at the
+  same moment (Tickvana and Nuvenna share the job table).
+
 ## [0.1.1] – 2026-11-29
 
 Easier to install, above all on Unraid.
