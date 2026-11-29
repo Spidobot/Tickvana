@@ -5,6 +5,18 @@ All notable changes, newest first. Versions follow
 
 ## [Unreleased]
 
+## [0.1.4] – 2026-11-29
+
+The database is set up in the browser.
+
+### Changed
+
+- Without `DB_URL` or `DB_PASSWORD` the first visit asks for the database:
+  kind, server, port, name, user and password. The connection is tested,
+  kept in `/data/database.json` and the app starts right away. Database
+  and user may have any name.
+- The Unraid templates hold only the port and the data folder.
+
 ## [0.1.3] – 2026-11-29
 
 Only what is needed in the container; the rest in the app.

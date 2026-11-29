@@ -28,7 +28,12 @@ import {
   type CoreApi,
   type Me,
 } from "./api.js";
-import { LoginPage, ResetPasswordPage, SetupPage } from "./auth-pages.js";
+import {
+  DatabasePage,
+  LoginPage,
+  ResetPasswordPage,
+  SetupPage,
+} from "./auth-pages.js";
 import { Brand } from "./brand.js";
 import { NotificationBell } from "./notifications.js";
 import * as locales from "./locales.js";
@@ -174,6 +179,15 @@ function Gate({
         api={api}
         branding={branding.data}
         signInHref={`${prefix}/`}
+      />
+    );
+  if (setup.data.database === false)
+    return (
+      <DatabasePage
+        api={api}
+        branding={branding.data}
+        error={setup.data.error}
+        onDone={() => void refresh()}
       />
     );
   if (setup.data.needed)

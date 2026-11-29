@@ -10,14 +10,10 @@
   <ExtraParams>--add-host=host.docker.internal:host-gateway</ExtraParams>
   <Support>https://github.com/Spidobot/Tickvana/issues</Support>
   <Project>https://github.com/Spidobot/Tickvana</Project>
-  <Overview>Tickvana: projects, tickets, boards, service desk with customer portal, SQL queries and dashboards. Opens at http://SERVER-IP:8081/tickvana/ . Needs a PostgreSQL or MariaDB database. Everything else is set in the app under Administration.</Overview>
+  <Overview>Tickvana: projects, tickets, boards, service desk with customer portal, SQL queries and dashboards. Opens at http://SERVER-IP:8081/tickvana/ . Needs a PostgreSQL or MariaDB database: the first visit asks for it. Everything else is set in the app under Administration.</Overview>
   <Category>Productivity: Tools:</Category>
   <WebUI>http://[IP]:[PORT:3000]/tickvana/</WebUI>
   <Icon>https://raw.githubusercontent.com/Spidobot/Tickvana/main/apps/tickvana/web/public/icon-512.png</Icon>
   <Config Name="Web port" Target="3000" Default="8081" Mode="tcp" Description="Open http://SERVER-IP:8081/tickvana/" Type="Port" Display="always" Required="true" Mask="false">8081</Config>
-  <Config Name="Database password" Target="DB_PASSWORD" Default="" Mode="" Description="Password of the database user you created for Tickvana." Type="Variable" Display="always" Required="true" Mask="true"></Config>
   <Config Name="Data" Target="/data" Default="/mnt/user/appdata/tickvana" Mode="rw" Description="Attachments." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/tickvana</Config>
-  <Config Name="Database host" Target="DB_HOST" Default="host.docker.internal" Mode="" Description="host.docker.internal is this Unraid server." Type="Variable" Display="advanced" Required="true" Mask="false">host.docker.internal</Config>
-  <Config Name="Database port" Target="DB_PORT" Default="5432" Mode="" Description="" Type="Variable" Display="advanced" Required="true" Mask="false">5432</Config>
-  <Config Name="Database type" Target="DB_TYPE" Default="postgres" Mode="" Description="postgres or mariadb" Type="Variable" Display="advanced" Required="true" Mask="false">postgres</Config>
 </Container>

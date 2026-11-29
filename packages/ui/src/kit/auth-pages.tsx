@@ -3,10 +3,12 @@ import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Field, Input } from "../components.js";
+import { Select } from "../overlays.js";
 import {
   ApiError,
   type BrandingInfo,
   type CoreApi,
+  type DatabaseConnection,
   type Providers,
 } from "./api.js";
 import { Brand } from "./brand.js";
@@ -375,6 +377,135 @@ export function SetupPage({
           disabled={setup.isPending || short}
         >
           {t("setup.submit")}
+        </Button>
+      </form>
+    </Frame>
+  );
+}
+
+const DEFAULT_PORT = { postgres: 5432, mariadb: 3306 } as const;
+
+/** First start without a database: where it is and how to sign in to it. */
+export function DatabasePage({
+  api,
+  branding,
+  error,
+  onDone,
+}: {
+  api: CoreApi;
+  branding: BrandingInfo;
+  /** Why the last attempt failed after connecting, e.g. missing rights. */
+  error?: string;
+  onDone: () => void;
+}) {
+  const { t } = useTranslation();
+  const [form, setForm] = useState<DatabaseConnection>({
+    type: "postgres",
+    host: "host.docker.internal",
+    port: DEFAULT_PORT.postgres,
+    name: "",
+    user: "",
+    password: "",
+  });
+  const set =
+    (key: "host" | "name" | "user" | "password") =>
+    (e: { target: { value: string } }) =>
+      setForm((f) => ({ ...f, [key]: e.target.value }));
+
+  // The app restarts on the new connection; wait until it answers as itself.
+  const waitForApp = async () => {
+    for (;;) {
+      await new Promise((r) => setTimeout(r, 1000));
+      const state = await api.setupNeeded().catch(() => undefined);
+      if (state && (state.database !== false || state.error)) return;
+    }
+  };
+  const save = useForm(() =>
+    api.setupDatabase(form).then(waitForApp).then(onDone),
+  );
+
+  return (
+    <Frame
+      branding={branding}
+      title={t("database.title")}
+      text={t("database.text")}
+    >
+      <form className="flex flex-col gap-4" onSubmit={save.onSubmit}>
+        <Field label={t("database.type")}>
+          {(p) => (
+            <Select
+              id={p.id}
+              value={form.type}
+              onValueChange={(type) =>
+                setForm((f) => ({
+                  ...f,
+                  type: type as DatabaseConnection["type"],
+                  port: DEFAULT_PORT[type as DatabaseConnection["type"]],
+                }))
+              }
+              options={[
+                { value: "postgres", label: "PostgreSQL" },
+                { value: "mariadb", label: "MariaDB / MySQL" },
+              ]}
+            />
+          )}
+        </Field>
+        <Field label={t("database.host")} hint={t("database.hostHint")}>
+          {(p) => (
+            <Input {...p} required value={form.host} onChange={set("host")} />
+          )}
+        </Field>
+        <Field label={t("database.port")}>
+          {(p) => (
+            <Input
+              {...p}
+              type="number"
+              required
+              min={1}
+              max={65535}
+              value={form.port}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, port: Number(e.target.value) }))
+              }
+            />
+          )}
+        </Field>
+        <Field label={t("database.name")} hint={t("database.nameHint")}>
+          {(p) => (
+            <Input {...p} required value={form.name} onChange={set("name")} />
+          )}
+        </Field>
+        <Field label={t("database.user")}>
+          {(p) => (
+            <Input
+              {...p}
+              required
+              autoComplete="off"
+              value={form.user}
+              onChange={set("user")}
+            />
+          )}
+        </Field>
+        <Field label={t("auth.password")}>
+          {(p) => (
+            <Input
+              {...p}
+              type="password"
+              autoComplete="off"
+              value={form.password}
+              onChange={set("password")}
+            />
+          )}
+        </Field>
+        {(save.isError || error) && (
+          <Alert>
+            {save.error instanceof ApiError
+              ? save.error.message
+              : (error ?? t("state.errorText"))}
+          </Alert>
+        )}
+        <Button variant="primary" type="submit" disabled={save.isPending}>
+          {save.isPending ? t("database.connecting") : t("database.submit")}
         </Button>
       </form>
     </Frame>

@@ -8,10 +8,8 @@ One template per app, both on the normal **bridge** network:
 | nuvenna | 8082 | `http://SERVER-IP:8082/nuvenna/` |
 
 They need a PostgreSQL or MariaDB you already run, e.g. from Community
-Applications. Create an empty database `tickvana` and a user `tickvana` that owns
-it; both apps use the same database. They reach it through
-`host.docker.internal`, which the templates point at the Unraid server itself
-(`--add-host` in *Extra Parameters*).
+Applications: an empty database and a user that owns it, both named as you
+like. Both apps use this one database.
 
 ## 1. Get the templates
 
@@ -22,14 +20,16 @@ Either add the repository under *Docker → Template repositories*
 
 ## 2. Add the containers
 
-*Docker → Add Container*, pick the template, enter the database password,
-*Apply*. Same for the other app. Click *WebUI* on tickvana: the first visit
-asks for the administrator account.
+*Docker → Add Container*, pick the template, *Apply*. Nothing to fill in:
+port and data folder are set. Same for the other app.
 
-*Show more settings* holds only the database connection —
-`host.docker.internal`, 5432, `postgres`. Nuvenna takes the same password
-as Tickvana; both use the one database `tickvana`.
-For MariaDB: type `mariadb`, port 3306. Another server: its IP as host.
+Click *WebUI*. The first visit asks for the database: server, port, name,
+user, password. The server is prefilled with `host.docker.internal`, which
+is the Unraid server itself (`--add-host` in *Extra Parameters*); another
+machine is given by its IP. The app connects, creates its tables and then
+asks for the administrator account. Do the same in the other app with the
+same details. The connection is kept in the app's data folder
+(`database.json`).
 
 Everything else is set in the app under *Administration → System*: the
 public address (taken from your first visit), the largest attachment, mail,
@@ -78,10 +78,13 @@ browser talks HTTPS.
 
 ## When it does not start
 
-Look at the container's log (the icon → *Logs*). Usual causes:
+The database page shows the error of the last attempt. Usual causes:
 
-- `password authentication failed` / `Access denied` — wrong database
-  password or user, or the database `tickvana` does not exist.
+- `password authentication failed` / `Access denied` — wrong password or
+  user, or the database does not exist.
 - `ECONNREFUSED host.docker.internal:5432` — the database is not running,
   listens on another port, or *Extra Parameters* lost
   `--add-host=host.docker.internal:host-gateway`.
+
+To connect to another database later, stop the container, delete
+`database.json` in its data folder and start it again.

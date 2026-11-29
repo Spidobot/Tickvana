@@ -327,10 +327,10 @@ services:
 
 | Variable | Zweck |
 | --- | --- |
-| `DB_URL` | `postgres://…` oder `mysql://…`. Das Schema entscheidet den Dialekt |
+| `DB_URL` | `postgres://…` oder `mysql://…`. Das Schema entscheidet den Dialekt. Fehlt sie, fragt der erste Aufruf im Browser nach der Datenbank und legt die Verbindung in `/data/database.json` ab |
 | `DB_QUERY_URL` | Verbindung der Leserolle für die Abfrage-Engine |
-| `SECRET_KEY` | signiert Cookies, verschlüsselt gespeicherte Zugangsdaten (IMAP, SMTP, Webhook-Geheimnisse) |
-| `BASE_URL` | öffentliche Adresse |
+| `SECRET_KEY` | optional, sonst einmal erzeugt und in der Datenbank abgelegt; signiert Cookies, verschlüsselt gespeicherte Zugangsdaten (IMAP, SMTP, Webhook-Geheimnisse) |
+| `BASE_URL` | öffentliche Adresse, optional: sonst die des ersten Aufrufs, änderbar in der Administration |
 | `STORAGE_PATH` | Anhänge, Standard `/data` |
 | `ROLE` | `all` (Standard), `web` oder `worker` |
 

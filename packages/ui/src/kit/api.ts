@@ -36,6 +36,15 @@ export interface BrandingInfo {
   markUrl: string;
 }
 
+export interface DatabaseConnection {
+  type: "postgres" | "mariadb";
+  host: string;
+  port: number;
+  name: string;
+  user: string;
+  password: string;
+}
+
 export type CoreApi = ReturnType<typeof createCoreApi>;
 
 /** `prefix` is the app's path, e.g. "/tickvana". */
@@ -86,7 +95,14 @@ export function createCoreApi(prefix: string) {
       call<void>("POST", "/core/auth/password/forgot", { email }),
     resetPassword: (token: string, password: string) =>
       call<void>("POST", "/core/auth/password/reset", { token, password }),
-    setupNeeded: () => call<{ needed: boolean }>("GET", "/core/setup"),
+    /** database false: no database yet, the app asks for the connection first. */
+    setupNeeded: () =>
+      call<{ needed: boolean; database?: boolean; error?: string }>(
+        "GET",
+        "/core/setup",
+      ),
+    setupDatabase: (body: DatabaseConnection) =>
+      call<{ ok: true }>("POST", "/core/setup/database", body),
     setup: (body: Record<string, string>) =>
       call<{ id: string }>("POST", "/core/setup", body),
     branding: async (): Promise<BrandingInfo> => ({

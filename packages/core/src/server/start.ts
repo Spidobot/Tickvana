@@ -59,6 +59,7 @@ import {
   installWebhookDelivery,
   installWebhookRoutes,
 } from "../webhooks/index.js";
+import { serveDatabaseSetup, savedConnection } from "./database-setup.js";
 import { AppError, createServer } from "./index.js";
 
 const configSchema = z.object({
@@ -105,6 +106,7 @@ export type StartConfig = Pick<ParsedConfig, "DB_URL"> & Partial<ParsedConfig>;
 /**
  * Fills what a simple installation (Unraid, one docker run) leaves out:
  * - DB_URL from DB_TYPE, DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME,
+ *   else the connection entered in the browser (see database-setup.ts);
  *   DB_QUERY_URL from DB_QUERY_USER and DB_QUERY_PASSWORD;
  * - SECRET_KEY: when missing, startApp generates one and keeps it in the
  *   database, so both apps share it without sharing a folder.
@@ -128,8 +130,11 @@ function withDefaults(
       env.DB_QUERY_USER ?? "tickvana_query",
       env.DB_QUERY_PASSWORD,
     );
+  // Entered in the browser on the first start.
+  const storage = env.STORAGE_PATH ?? "/data";
+  if (!out.DB_URL) out.DB_URL = savedConnection(storage);
   // Installations from 0.1.1 and 0.1.2 kept a generated key in a file.
-  const file = join(env.STORAGE_PATH ?? "/data", "secret-key");
+  const file = join(storage, "secret-key");
   if (!out.SECRET_KEY && existsSync(file))
     out.SECRET_KEY = readFileSync(file, "utf8").trim();
   return out;
@@ -567,11 +572,51 @@ export async function startApp(
   }
 }
 
+/**
+ * Starts the app, or without a database the form that asks for one; the app
+ * follows on the same port once the connection works.
+ */
+export async function startOrSetup(
+  def: AppDefinition,
+  env: Record<string, string | undefined> = process.env,
+): Promise<{ current: () => { close(): Promise<void> }; port: () => number }> {
+  if (withDefaults(env).DB_URL) {
+    const app = await startApp(def, loadConfig(env));
+    const address = app.server.server.address();
+    const port = typeof address === "object" && address ? address.port : 0;
+    return { current: () => app, port: () => port };
+  }
+  const rest = configSchema.omit({ DB_URL: true }).parse(withDefaults(env));
+  const brand = def.brand ?? { productName: def.name, accent: "#4f6bff" };
+  return serveDatabaseSetup(
+    {
+      name: def.name,
+      version: def.version,
+      prefix: def.prefix,
+      productName: brand.productName,
+      accent: brand.accent,
+      port: rest.PORT,
+      storagePath: rest.STORAGE_PATH,
+      webRoot: rest.WEB_ROOT,
+      trustProxy: rest.TRUST_PROXY,
+      logger: process.env.NODE_ENV !== "test",
+    },
+    (port) => startApp(def, { ...loadConfig(env), PORT: port }),
+  );
+}
+
 /** Entry point for a container: start, and shut down cleanly on SIGTERM/SIGINT. */
 export async function runApp(def: AppDefinition): Promise<void> {
-  const app = await startApp(def);
+  const running = await startOrSetup(def);
   for (const signal of ["SIGTERM", "SIGINT"] as const) {
-    process.once(signal, () => void app.close().then(() => process.exit(0)));
+    process.once(
+      signal,
+      () =>
+        void running
+          .current()
+          .close()
+          .then(() => process.exit(0)),
+    );
   }
 }
 

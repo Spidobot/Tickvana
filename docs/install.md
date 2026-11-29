@@ -85,7 +85,7 @@ administrators may write SQL, and the administration page says so.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `DB_URL` | from the `DB_*` fields | `postgres://…` or `mysql://…` |
+| `DB_URL` | from the `DB_*` fields, else asked for on the first visit | `postgres://…` or `mysql://…` |
 | `DB_TYPE`, `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | `postgres`, `localhost`, 5432 / 3306, `tickvana`, —, `tickvana` | Instead of `DB_URL`; used when `DB_URL` is empty and `DB_PASSWORD` is set |
 | `DB_QUERY_URL` | from `DB_QUERY_USER` (`tickvana_query`) and `DB_QUERY_PASSWORD` | Read-only role for the query engine |
 | `BASE_URL` | the first visit's address | Public address; also under Administration → System → General |

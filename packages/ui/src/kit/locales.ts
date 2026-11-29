@@ -158,6 +158,20 @@ export const de = {
     resetInvalid:
       "Der Link ist abgelaufen oder ungültig. Fordere einen neuen an.",
   },
+  database: {
+    title: "Datenbank verbinden",
+    text: "Einmalig beim ersten Start. Tickvana und Nuvenna verwenden dieselbe Datenbank: gib in beiden dieselben Daten ein.",
+    type: "Art",
+    host: "Server",
+    hostHint:
+      "host.docker.internal ist der Rechner, auf dem der Container läuft",
+    port: "Port",
+    name: "Name der Datenbank",
+    nameHint: "Eine leere Datenbank; die Tabellen legt die App selbst an",
+    user: "Benutzer",
+    submit: "Verbinden",
+    connecting: "Verbinde und richte ein …",
+  },
   setup: {
     title: "Einrichtung",
     text: "Lege das erste Konto an. Es bekommt die Systemadministration.",
@@ -419,6 +433,19 @@ export const en: typeof de = {
     setPassword: "Save password",
     resetDone: "Password saved. You can sign in now.",
     resetInvalid: "The link has expired or is invalid. Request a new one.",
+  },
+  database: {
+    title: "Connect the database",
+    text: "Once, on the first start. Tickvana and Nuvenna use the same database: enter the same details in both.",
+    type: "Kind",
+    host: "Server",
+    hostHint: "host.docker.internal is the machine the container runs on",
+    port: "Port",
+    name: "Database name",
+    nameHint: "An empty database; the app creates its tables itself",
+    user: "User",
+    submit: "Connect",
+    connecting: "Connecting and setting up …",
   },
   setup: {
     title: "Setup",
