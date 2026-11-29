@@ -10,13 +10,13 @@
   <ExtraParams>--add-host=host.docker.internal:host-gateway</ExtraParams>
   <Support>https://github.com/Spidobot/Tickvana/issues</Support>
   <Project>https://github.com/Spidobot/Tickvana</Project>
-  <Overview>Tickvana: projects, tickets, boards, service desk with customer portal, SQL queries and dashboards. Opens at http://SERVER-IP:8081/tickvana/ . For both apps under one address (shared sign-in, tickets in pages) put them behind one proxy host, see docs/unraid.md.</Overview>
+  <Overview>Tickvana: projects, tickets, boards, service desk with customer portal, SQL queries and dashboards. Opens at http://SERVER-IP:8081/tickvana/ . Needs PostgreSQL or MariaDB. For both apps under one address (shared sign-in, tickets in pages) use one proxy host, see docs/unraid.md.</Overview>
   <Category>Productivity: Tools:</Category>
   <WebUI>http://[IP]:[PORT:3000]/tickvana/</WebUI>
   <Icon>https://raw.githubusercontent.com/Spidobot/Tickvana/main/apps/tickvana/web/public/icon-512.png</Icon>
   <Config Name="Web port" Target="3000" Default="8081" Mode="tcp" Description="Port on the server. Open http://SERVER-IP:8081/tickvana/" Type="Port" Display="always" Required="true" Mask="false">8081</Config>
-  <Config Name="Database password" Target="DB_PASSWORD" Default="" Mode="" Description="Password of the database user, as set in tvn-db." Type="Variable" Display="always" Required="true" Mask="true"></Config>
-  <Config Name="Query role password" Target="DB_QUERY_PASSWORD" Default="" Mode="" Description="Password of the read-only role tvn_query (QUERY_DB_PASSWORD in tvn-db). Empty: only administrators may write SQL." Type="Variable" Display="always" Required="false" Mask="true"></Config>
+  <Config Name="Database password" Target="DB_PASSWORD" Default="" Mode="" Description="Password of the database user (Database user under Show more settings, default tvn). PostgreSQL or MariaDB; create an empty database for it first." Type="Variable" Display="always" Required="true" Mask="true"></Config>
+  <Config Name="Query role password" Target="DB_QUERY_PASSWORD" Default="" Mode="" Description="Optional read-only role tvn_query for SQL queries, see docs/install.md. Empty: only administrators may write SQL." Type="Variable" Display="advanced" Required="false" Mask="true"></Config>
   <Config Name="Database host" Target="DB_HOST" Default="host.docker.internal" Mode="" Description="host.docker.internal is the Unraid server itself (works on the bridge network). Or the IP of another database server." Type="Variable" Display="advanced" Required="true" Mask="false">host.docker.internal</Config>
   <Config Name="Database port" Target="DB_PORT" Default="5432" Mode="" Description="" Type="Variable" Display="advanced" Required="true" Mask="false">5432</Config>
   <Config Name="Database type" Target="DB_TYPE" Default="postgres" Mode="" Description="postgres or mariadb" Type="Variable" Display="advanced" Required="true" Mask="false">postgres</Config>
@@ -24,7 +24,7 @@
   <Config Name="Database name" Target="DB_NAME" Default="tvn" Mode="" Description="" Type="Variable" Display="advanced" Required="true" Mask="false">tvn</Config>
   <Config Name="Public address" Target="BASE_URL" Default="" Mode="" Description="Only for links in mails and for single sign-on: the address you open, e.g. https://work.example.org. Empty is fine for a start." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
   <Config Name="Secret key" Target="SECRET_KEY" Default="" Mode="" Description="Empty: generated on first start and kept in the data folder (shared by both apps)." Type="Variable" Display="advanced" Required="false" Mask="true"></Config>
-  <Config Name="Behind a proxy" Target="TRUST_PROXY" Default="true" Mode="" Description="true behind Nginx Proxy Manager, SWAG or tvn-proxy; also harmless without one." Type="Variable" Display="advanced" Required="true" Mask="false">true</Config>
+  <Config Name="Behind a proxy" Target="TRUST_PROXY" Default="true" Mode="" Description="true behind Nginx Proxy Manager or another proxy; also harmless without one." Type="Variable" Display="advanced" Required="true" Mask="false">true</Config>
   <Config Name="Largest attachment (MB)" Target="MAX_UPLOAD_MB" Default="50" Mode="" Description="" Type="Variable" Display="advanced" Required="false" Mask="false">50</Config>
   <Config Name="Data" Target="/data" Default="/mnt/user/appdata/tvn/data" Mode="rw" Description="Attachments and the secret key. The same folder for Tickvana and Nuvenna." Type="Path" Display="advanced" Required="true" Mask="false">/mnt/user/appdata/tvn/data</Config>
   <Config Name="PUID" Target="PUID" Default="99" Mode="" Description="" Type="Variable" Display="advanced" Required="true" Mask="false">99</Config>
