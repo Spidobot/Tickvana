@@ -1,19 +1,20 @@
 <?xml version="1.0"?>
-<!-- Tickvana on Unraid, bridge network. See docs/unraid.md. -->
 <Container version="2">
-  <Name>tickvana</Name>
+  <Name>Tickvana</Name>
   <Repository>ghcr.io/spidobot/tickvana:latest</Repository>
   <Registry>https://github.com/Spidobot/Tickvana/pkgs/container/tickvana</Registry>
   <Network>bridge</Network>
   <Shell>sh</Shell>
   <Privileged>false</Privileged>
-  <ExtraParams>--add-host=host.docker.internal:host-gateway</ExtraParams>
   <Support>https://github.com/Spidobot/Tickvana/issues</Support>
   <Project>https://github.com/Spidobot/Tickvana</Project>
-  <Overview>Tickvana: projects, tickets, boards, service desk with customer portal, SQL queries and dashboards. Opens at http://SERVER-IP:8081/tickvana/ . Needs a PostgreSQL or MariaDB database: the first visit asks for it. Everything else is set in the app under Administration.</Overview>
+  <Overview>Tickvana: projects, tickets, boards, service desk with customer portal, SQL queries and dashboards. Opens at http://SERVER-IP:8081/tickvana/ . The first visit asks for the database; everything else is set in the app under Administration.</Overview>
   <Category>Productivity: Tools:</Category>
   <WebUI>http://[IP]:[PORT:3000]/tickvana/</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/Spidobot/unraid-templates/main/tickvana.xml</TemplateURL>
   <Icon>https://raw.githubusercontent.com/Spidobot/Tickvana/main/apps/tickvana/web/public/icon-512.png</Icon>
+  <ExtraParams>--add-host=host.docker.internal:host-gateway</ExtraParams>
+  <Requires>A PostgreSQL or MariaDB database, for example from Community Applications. Tickvana and Nuvenna share one database.</Requires>
   <Config Name="Web port" Target="3000" Default="8081" Mode="tcp" Description="Open http://SERVER-IP:8081/tickvana/" Type="Port" Display="always" Required="true" Mask="false">8081</Config>
-  <Config Name="Data" Target="/data" Default="/mnt/user/appdata/tickvana" Mode="rw" Description="Attachments." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/tickvana</Config>
+  <Config Name="Data" Target="/data" Default="/mnt/user/appdata/tickvana" Mode="rw" Description="Attachments and the database connection." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/tickvana</Config>
 </Container>

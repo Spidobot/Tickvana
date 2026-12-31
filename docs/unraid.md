@@ -14,7 +14,7 @@ like. Both apps use this one database.
 ## 1. Get the templates
 
 Either add the repository under *Docker → Template repositories*
-(`https://github.com/Spidobot/Tickvana`) and save, or copy `unraid/*.xml` to
+(`https://github.com/Spidobot/unraid-templates`) and save, or copy `unraid/*.xml` to
 `/boot/config/plugins/dockerMan/templates-user/` as `my-tickvana.xml` and
 `my-nuvenna.xml`.
 
