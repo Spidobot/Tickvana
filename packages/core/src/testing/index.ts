@@ -46,7 +46,19 @@ export function describeEachDb<DB>(
       await t.db?.destroy();
       const admin = createDb<unknown>(adminUrl);
       try {
-        await sql`drop database if exists ${sql.id(dbName)}`.execute(admin.db);
+        // PostgreSQL refuses while a connection of the test is still closing
+        // ("being accessed by other users"): try again for a few seconds.
+        for (let attempt = 1; ; attempt++) {
+          try {
+            await sql`drop database if exists ${sql.id(dbName)}`.execute(
+              admin.db,
+            );
+            break;
+          } catch (e) {
+            if (attempt >= 20) throw e;
+            await new Promise((r) => setTimeout(r, 250));
+          }
+        }
       } finally {
         await admin.db.destroy();
       }
