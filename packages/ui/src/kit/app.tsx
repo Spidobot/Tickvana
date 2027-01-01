@@ -297,7 +297,7 @@ const APPS = [
 ] as const;
 
 /** The apps installed next to this one, found through their health routes. */
-function useApps() {
+export function useApps() {
   return (
     useQuery({
       queryKey: ["apps"],
@@ -347,12 +347,15 @@ function AppSwitcher() {
 /** The standard frame: sidebar, header with search and account menu. */
 export function Frame({
   title,
+  titleHref,
   sections,
   commands = [],
   headerEnd,
   children,
 }: {
   title: string;
+  /** Where the title leads, e.g. the project the page belongs to. */
+  titleHref?: string;
   sections: NavSection[];
   commands?: CommandItem[];
   headerEnd?: ReactNode;
@@ -367,7 +370,12 @@ export function Frame({
   return (
     <AppShell
       title={title}
-      brand={<Brand branding={branding} />}
+      titleHref={titleHref}
+      brand={
+        <a href={`${prefix}/`} className="flex items-center">
+          <Brand branding={branding} />
+        </a>
+      }
       labels={{
         navigation: t("shell.navigation"),
         search: t("shell.search"),

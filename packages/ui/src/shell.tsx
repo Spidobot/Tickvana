@@ -51,6 +51,7 @@ export function AppShell({
   labels,
   headerEnd,
   title,
+  titleHref,
   search,
   children,
 }: {
@@ -63,6 +64,8 @@ export function AppShell({
   headerEnd?: ReactNode;
   /** Name of the current page. */
   title: string;
+  /** Where the title leads, e.g. the project the page belongs to. */
+  titleHref?: string;
   /** Live results for what is typed into the palette. */
   search?: (query: string) => Promise<CommandItem[]>;
   children: ReactNode;
@@ -169,7 +172,18 @@ export function AppShell({
           >
             <MenuIcon {...icon} />
           </button>
-          <h1 className="truncate text-lg font-medium text-fg">{title}</h1>
+          <h1 className="truncate text-lg font-medium text-fg">
+            {titleHref ? (
+              <a
+                href={titleHref}
+                className="transition-colors hover:text-accent-ink"
+              >
+                {title}
+              </a>
+            ) : (
+              title
+            )}
+          </h1>
           <div className="flex-1" />
           <button
             type="button"

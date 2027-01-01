@@ -756,6 +756,7 @@ export function IssuePage() {
   return (
     <Frame
       title={project.data?.name ?? projectKey}
+      titleHref={`${PREFIX}/projects/${projectKey}`}
       sections={nav}
       headerEnd={
         <Button size="sm" onClick={() => setEditing(true)}>

@@ -5,6 +5,29 @@ All notable changes, newest first. Versions follow
 
 ## [Unreleased]
 
+## [0.1.5] – 2027-01-01
+
+Easier to get around, and saving queries does what the dialog says.
+
+### Added
+
+- `apps/tickvana/tools/tickvana-wrapper.sh`: a small command line front end
+  for AI agents. Markdown in and out, one line per ticket. Contributed by a
+  user.
+
+### Changed
+
+- The logo leads to the start page, the project name above a ticket to the
+  project.
+- Ticket keys are links everywhere: board, backlog, queues, linked tickets,
+  query results and dashboards.
+- Queries: "Save" changes the open query, "Save as new query" always makes a
+  new one. The dialog no longer replaces the open query.
+
+### Fixed
+
+- The filter no longer drops a condition while its value is empty.
+
 ## [0.1.4] – 2026-11-29
 
 The database is set up in the browser.

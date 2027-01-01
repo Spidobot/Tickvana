@@ -5,7 +5,15 @@ import { Prec } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import CodeMirror from "@uiw/react-codemirror";
-import { ChevronRight, Download, Play, Save, Star, Trash2 } from "lucide-react";
+import {
+  ChevronRight,
+  Download,
+  Play,
+  Plus,
+  Save,
+  Star,
+  Trash2,
+} from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -16,12 +24,13 @@ import {
   Field,
   IconButton,
   Input,
+  IssueKey,
   Table,
   Td,
   Th,
 } from "../components.js";
 import { Dialog, Select, useToast } from "../overlays.js";
-import { useApp } from "./app.js";
+import { useApp, useApps } from "./app.js";
 
 const icon = { size: 16, strokeWidth: 1.5, "aria-hidden": true } as const;
 
@@ -87,8 +96,20 @@ function cell(value: unknown): string {
   return String(value);
 }
 
+/** Columns whose values are ticket keys, e.g. "issue_key" or "key". */
+const KEY_COLUMN = /(^|_)key$/;
+const ISSUE_KEY = /^[A-Z][A-Z0-9]*-[0-9]+$/;
+
 export function ResultTable({ result }: { result: QueryResult }) {
   const { t } = useTranslation();
+  // ticket keys lead to the ticket, wherever Tickvana is installed next to this app
+  const tickvana = useApps().some((a) => a.prefix === "/tickvana");
+  const issueKey = (column: string, value: unknown) =>
+    tickvana &&
+    column !== "project_key" &&
+    KEY_COLUMN.test(column) &&
+    typeof value === "string" &&
+    ISSUE_KEY.test(value);
   if (result.rows.length === 0)
     return <p className="p-4 text-fg-3">{t("query.noRows")}</p>;
   return (
@@ -116,7 +137,13 @@ export function ResultTable({ result }: { result: QueryResult }) {
                   )}
                   title={cell(row[c])}
                 >
-                  {cell(row[c])}
+                  {issueKey(c, row[c]) ? (
+                    <IssueKey href={`/tickvana/issues/${row[c] as string}`}>
+                      {row[c] as string}
+                    </IssueKey>
+                  ) : (
+                    cell(row[c])
+                  )}
                 </Td>
               ))}
             </tr>
@@ -211,14 +238,11 @@ export function QueryWorkbench({
       tone: "negative",
     });
 
+  // "Save" changes the open query in place; the dialog always creates a new one.
   const save = useMutation({
-    mutationFn: () =>
-      open?.mine
-        ? api.call<SavedQuery>("PATCH", `/core/queries/${open.id}`, {
-            name,
-            sql,
-            visibility,
-          })
+    mutationFn: (asNew: boolean) =>
+      open?.mine && !asNew
+        ? api.call<SavedQuery>("PATCH", `/core/queries/${open.id}`, { sql })
         : api.call<SavedQuery>("POST", "/core/queries", {
             name,
             sql,
@@ -380,14 +404,27 @@ export function QueryWorkbench({
               <Play {...icon} />
               {t("query.run")}
             </Button>
+            {mayWrite && open?.mine && (
+              <Button
+                size="sm"
+                disabled={!sql.trim() || save.isPending}
+                onClick={() => save.mutate(false)}
+              >
+                <Save {...icon} />
+                {t("query.save")}
+              </Button>
+            )}
             {mayWrite && (
               <Button
                 size="sm"
                 disabled={!sql.trim()}
-                onClick={() => setSaving(true)}
+                onClick={() => {
+                  if (open) setName("");
+                  setSaving(true);
+                }}
               >
-                <Save {...icon} />
-                {open?.mine ? t("query.save") : t("query.saveAs")}
+                <Plus {...icon} />
+                {t("query.saveNew")}
               </Button>
             )}
             {open && (
@@ -447,7 +484,7 @@ export function QueryWorkbench({
       <Dialog
         open={saving}
         onOpenChange={setSaving}
-        title={open?.mine ? t("query.save") : t("query.saveAs")}
+        title={t("query.saveNew")}
         closeLabel={t("shell.close")}
         footer={
           <Button
@@ -465,7 +502,7 @@ export function QueryWorkbench({
           className="flex flex-col gap-4 pb-2"
           onSubmit={(e) => {
             e.preventDefault();
-            save.mutate();
+            save.mutate(true);
           }}
         >
           <Field label={t("query.name")}>

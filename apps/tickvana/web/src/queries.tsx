@@ -12,6 +12,7 @@ import {
   type NavSection,
 } from "@tvn/ui";
 import { Plus, X } from "lucide-react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   emptyFilter,
@@ -49,7 +50,11 @@ function FilterBuilder({
     catalog.data?.tables
       .find((table) => table.name === "issues")
       ?.columns.map((c) => c.name) ?? [];
-  const filter = fromSql(sql);
+  // Conditions without a value are left out of the SQL. The builder keeps its own
+  // rows so that emptying a value does not remove the row; it reads the SQL again
+  // only when it was changed elsewhere (by hand or by opening a saved query).
+  const [rows, setRows] = useState<Filter | null>(() => fromSql(sql));
+  const filter = rows && toSql(rows) === sql ? rows : fromSql(sql);
 
   if (!filter) {
     return (
@@ -62,7 +67,10 @@ function FilterBuilder({
     );
   }
 
-  const update = (next: Filter) => setSql(toSql(next));
+  const update = (next: Filter) => {
+    setRows(next);
+    setSql(toSql(next));
+  };
   // Conditions without a value are not written to SQL, so new rows start with one that is always complete.
   const setCondition = (index: number, patch: Partial<Condition>) =>
     update({

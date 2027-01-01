@@ -99,7 +99,7 @@ function BoardCard({
         />
       </div>
       <div className="flex items-center gap-2">
-        <IssueKey>{card.key}</IssueKey>
+        <IssueKey href={`/tickvana/issues/${card.key}`}>{card.key}</IssueKey>
         {type && <span className="text-sm text-fg-3">{type}</span>}
         <span className="flex-1" />
         {card.estimateSec !== null && (

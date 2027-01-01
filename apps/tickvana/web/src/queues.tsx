@@ -61,6 +61,7 @@ export function QueuesPage() {
   return (
     <Frame
       title={`${project?.name ?? key} · ${t("app.queues.title")}`}
+      titleHref={`/tickvana/projects/${key}`}
       sections={useNav(key)}
     >
       <div className="grid items-start gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
@@ -148,7 +149,10 @@ function QueueIssues({ id }: { id: string }) {
             return (
               <tr key={i.key} className="transition-colors hover:bg-raised">
                 <Td>
-                  <IssueKey done={status?.category === "done"}>
+                  <IssueKey
+                    href={`/tickvana/issues/${i.key}`}
+                    done={status?.category === "done"}
+                  >
                     {i.key}
                   </IssueKey>
                 </Td>

@@ -571,7 +571,12 @@ export function Relations({ issue }: { issue: Issue }) {
     end?: ReactNode,
   ) => (
     <li key={key} className="flex items-center gap-2 text-sm">
-      <IssueKey done={status(statusId)?.category === "done"}>{key}</IssueKey>
+      <IssueKey
+        href={`/tickvana/issues/${key}`}
+        done={status(statusId)?.category === "done"}
+      >
+        {key}
+      </IssueKey>
       <Link
         to="/issues/$key"
         params={{ key }}

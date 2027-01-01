@@ -137,7 +137,9 @@ export function BacklogPage() {
       }}
       className="flex h-10 cursor-grab items-center gap-3 border-b border-line px-3 last:border-b-0 hover:bg-raised"
     >
-      <IssueKey done={entry.done}>{entry.key}</IssueKey>
+      <IssueKey href={`/tickvana/issues/${entry.key}`} done={entry.done}>
+        {entry.key}
+      </IssueKey>
       <Link
         to="/issues/$key"
         params={{ key: entry.key }}
